@@ -1,3 +1,4 @@
+import cv2
 import numpy as np
 import pytest
 
@@ -125,3 +126,22 @@ def test_steering_keeps_away_from_elite_but_engages_normal_enemies() -> None:
     decision = Steering().decide(objs, health=1.0)
     assert "left" in decision.direction
     assert decision.engage is None  # the elite's own sprite is not an engage target
+
+
+def _skull(img: np.ndarray, x: int, y: int) -> None:
+    img[y - 9:y + 9, x - 9:x + 9] = (110, 110, 110)  # grey pickup
+
+
+def test_own_gun_is_not_an_xp_target(vision: Vision) -> None:
+    img = np.full((1080, 1920, 3), (60, 110, 160), np.uint8)
+    px, py = PLAYER_POS
+    _skull(img, px + 50, py - 20)   # where the gun is
+    _skull(img, px + 250, py)
+    assert [round(x) for x, _ in vision.objects(img).xp] == [pytest.approx(px + 250, abs=2)]
+
+
+def test_xp_on_pink_creep_is_found(vision: Vision) -> None:
+    hsv = np.full((1080, 1920, 3), (170, 134, 160), np.uint8)
+    img = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    _skull(img, 400, 400)
+    assert len(vision.objects(img).xp) == 1

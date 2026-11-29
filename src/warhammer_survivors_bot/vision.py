@@ -66,6 +66,10 @@ ENEMY_HSV = ((115, 60, 30), (165, 255, 200))
 XP_BLUE_HSV = ((92, 140, 80), (108, 255, 255))
 XP_GREY_HSV = ((0, 0, 60), (180, 35, 170))
 GROUND_HSV = ((4, 100, 80), (16, 200, 200))   # the orange-brown wasteland floor
+CREEP_HSV = ((158, 60, 80), (180, 210, 220))    # pink tyranid creep, also walkable
+# The character's own gun and armour plates pass the grey "skull" test. Pickups
+# this close are collected anyway, so nothing that near counts as a target.
+SELF_RADIUS = 75
 WALL_HSV = ((22, 30, 30), (55, 175, 150))     # olive-green walls and bunkers
 OBSTACLE_SCALE = 4  # obstacle mask is computed at 1/4 resolution
 
@@ -158,7 +162,8 @@ class Vision:
             if area >= 120:
                 out.enemies.append((int(cents[i][0]), int(cents[i][1]), area))
 
-        ground = cv2.inRange(hsv, GROUND_HSV[0], GROUND_HSV[1])
+        ground = cv2.inRange(hsv, GROUND_HSV[0], GROUND_HSV[1]) | cv2.inRange(
+            hsv, CREEP_HSV[0], CREEP_HSV[1])
         grey = self._mask(hsv, XP_GREY_HSV)
         xp = self._mask(hsv, XP_BLUE_HSV) | grey
         xp = cv2.morphologyEx(xp, cv2.MORPH_OPEN, self._kernel)
@@ -176,7 +181,13 @@ class Vision:
 
         out.elites = self._elites(hsv)
         out.obstacles = self._obstacles(hsv)
-        out.xp = [(x, y) for x, y in out.xp if out.blocked_at(x, y, radius=16) == 0.0]
+        px, py = PLAYER_POS
+        out.xp = [(x, y) for x, y in out.xp
+                  if out.blocked_at(x, y, radius=16) == 0.0
+                  and (x - px) ** 2 + (y - py) ** 2 >= SELF_RADIUS ** 2
+                  # the dark frame of an elite's health bar looks like a grey skull
+                  and not any(abs(x - ex) < 85 and abs(y - ey - ELITE_BODY_ABOVE_BAR) < 18
+                              for ex, ey in out.elites)]
         return out
 
     @staticmethod
@@ -186,7 +197,6 @@ class Vision:
         deaths are an elite walking into the player, so they need their own handling."""
         red = cv2.inRange(hsv, (0, 120, 90), (8, 255, 255)) | cv2.inRange(
             hsv, (170, 120, 90), (180, 255, 255))
-        dark = cv2.inRange(hsv, (0, 0, 0), (180, 255, 60))
         red[:ELITE_BAR_TOP] = 0
         x0, y0, x1, y1 = PLAYER_BAR
         red[y0:y1, x0:x1] = 0
@@ -197,10 +207,11 @@ class Vision:
             x, y, w, h, area = (int(v) for v in stats[i])
             if not (2 <= h <= 12 and w >= 24 and w >= 4 * h and area >= 0.6 * w * h):
                 continue
-            above, below = dark[max(0, y - 4):y, x:x + w], dark[y + h:y + h + 4, x:x + w]
+            value = hsv[..., 2]  # the frame around the fill is dark
+            above, below = value[max(0, y - 4):y, x:x + w], value[y + h:y + h + 4, x:x + w]
             if not above.size or not below.size:
                 continue
-            if above.mean() < 0.5 * 255 or below.mean() < 0.5 * 255:
+            if (above <= 60).mean() < 0.5 or (below <= 60).mean() < 0.5:
                 continue  # a red streak (blood, effects), not a framed bar
             out.append((x + ELITE_BAR_WIDTH // 2, y - ELITE_BODY_ABOVE_BAR))
         return out
