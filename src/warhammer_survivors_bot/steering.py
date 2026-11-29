@@ -57,6 +57,13 @@ WALL_SECTOR_PROBE = (60.0, 110.0, 170.0)  # px: a wall this close blocks that di
 # wall, enemies close the remaining gaps fast; prefer moves that keep options.
 SPACE_AHEAD = 160.0
 SPACE_WEIGHT = 3.0
+# Getting away from a pack early: the direction away from all enemies within
+# PRESSURE_RADIUS (nearer and bigger ones count more, elites a lot), smoothed
+# over ~1 s so the bot keeps going instead of dithering frame by frame.
+PRESSURE_RADIUS = 600.0
+PRESSURE_FULL = 0.12              # pressure at which the pull is at full weight
+PRESSURE_WEIGHT = 3.0
+PRESSURE_SMOOTH = 0.15            # per frame (~10 fps)
 ESCAPE_WEIGHT = 4.0               # bonus for heading into a free gap, x encirclement
 CROWD_RADIUS = 220.0              # mild preference for open space further ahead
 CROWD_WEIGHT = 0.03
@@ -102,7 +109,7 @@ PLAN_LABELS = {
     "chest": "get chest", "xp": "collect XP", "engage": "engage enemies",
     "ring": "close in on elite", "enemies": "avoid enemies", "elite": "avoid elite",
     "escape": "escape through gap", "dodge": "dodge charge", "walls": "avoid walls",
-    "space": "keep space",
+    "space": "keep space", "pressure": "get away from the pack",
     "other": "",
 }
 
@@ -181,6 +188,7 @@ class Steering:
         self.parts: dict[str, dict[str, float]] = {}  # direction -> score parts
         self.corridor: str | None = None  # set from the map profile
         self.edges: dict[str, float] = {}  # "top"/"bottom" -> world y of the edge
+        self.pressure = (0.0, 0.0)  # smoothed push away from the enemies
         self._edge_readings: dict[str, list[float]] = {}
         # Elite tracking (world coordinates) to estimate how fast each one comes.
         self._elite_prev: list[tuple[float, float, float, float]] = []  # wx, wy, t, approach
@@ -354,6 +362,8 @@ class Steering:
         engage_weight = (ENGAGE_WEIGHT_WITH_XP if target is not None or chest is not None
                          else ENGAGE_WEIGHT)
         engage_weight *= 1.0 - encircle
+        # Engaging is for single enemies and small groups, not for walking into a pack.
+        engage_weight *= max(0.0, 1.0 - math.hypot(*self.pressure) / PRESSURE_FULL)
         for ahead in LOOKAHEAD:
             qx, qy = px + dx * ahead, py + dy * ahead
             for ex, ey, area in objs.enemies:
@@ -406,6 +416,10 @@ class Steering:
                     for ex, ey, size in objs.elites):
                 parts["other"] -= 1.0
         parts["space"] += SPACE_WEIGHT * getattr(self, "_open_ahead", {}).get(name, 0.0)
+        mag = math.hypot(*self.pressure)
+        if mag > 1e-6 and (dx or dy):
+            along = (dx * self.pressure[0] + dy * self.pressure[1]) / mag
+            parts["pressure"] += PRESSURE_WEIGHT * min(1.0, mag / PRESSURE_FULL) * along
         if name == self.previous and name != "stay":  # don't let idling become sticky
             parts["other"] += CONTINUITY
         if name in blocked:
@@ -476,6 +490,23 @@ class Steering:
             cost = max(cost, (EDGE_MARGIN - (self.edges["bottom"] - wy)) / EDGE_MARGIN)
         return min(1.5, max(0.0, cost)) ** 2
 
+    def _update_pressure(self, objs: Objects) -> None:
+        px, py = PLAYER_POS
+        vx = vy = 0.0
+        for ex, ey, area in objs.enemies:
+            d = math.hypot(px - ex, py - ey)
+            if 1.0 < d < PRESSURE_RADIUS:
+                w = min(area / 400.0, 3.0) / max(d, 80.0)
+                vx, vy = vx + w * (px - ex) / d, vy + w * (py - ey) / d
+        for ex, ey, size in objs.elites:
+            d = math.hypot(px - ex, py - ey)
+            if 1.0 < d < PRESSURE_RADIUS * 1.3:
+                w = 4.0 * size / max(d, 80.0)
+                vx, vy = vx + w * (px - ex) / d, vy + w * (py - ey) / d
+        a = PRESSURE_SMOOTH
+        self.pressure = ((1 - a) * self.pressure[0] + a * vx,
+                         (1 - a) * self.pressure[1] + a * vy)
+
     def sectors(self, objs: Objects, x: float, y: float, now: float) -> list[bool]:
         """Occupied directions around (x, y): an enemy within ESCAPE_RADIUS, or a
         wall, remembered obstacle or known map edge close by in that direction."""
@@ -514,6 +545,7 @@ class Steering:
         caution = 1.0 if health is None else 1.0 + 2.0 * max(0.0, 0.6 - health) / 0.6
         caution *= 1.0 + encircle
         self._track_elites(objs, now)
+        self._update_pressure(objs)
         target = self._pick_target(objs)
         chest = self._pick_chest(objs, now)
         blocked = self.blocked(now)
