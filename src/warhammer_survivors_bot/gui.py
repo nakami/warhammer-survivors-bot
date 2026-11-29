@@ -143,6 +143,13 @@ class App:
             ttk.Label(grid, textvariable=var, width=14).grid(
                 row=i // 2, column=(i % 2) * 2 + 1, sticky="w", padx=(4, 16))
             self._vars[key] = var
+        # The game does not show the map during a run; the bot saw it in the menus.
+        ttk.Label(grid, text="Playing:").grid(row=len(_STATUS_FIELDS) // 2 + 1, column=0,
+                                              sticky="w")
+        var = tk.StringVar(value="-")
+        ttk.Label(grid, textvariable=var).grid(row=len(_STATUS_FIELDS) // 2 + 1, column=1,
+                                               columnspan=3, sticky="w", padx=(4, 0))
+        self._vars["playing"] = var
         self._vars["state"].set("idle")
 
         stats = ttk.LabelFrame(live, text="Live statistics (last 3 minutes)", padding=(6, 4))

@@ -390,6 +390,12 @@ class Bot:
                             Screen.ENHANCEMENTS, Screen.LOADING):
                 mood, risk_level = risk.IDLE, 0.0
             status = {"state": screen.value, "fps": round(fps, 1)}
+            rec = self._record
+            character = (rec.character if rec is not None and rec.end == "running"
+                         else self.character)
+            mission = rec.mission if rec is not None and rec.end == "running" else self.mission
+            status["playing"] = (f"{character or 'unknown character'} on "
+                                 f"{mission or 'an unknown map'}")
             beat_state = screen.value
             menu_ready = now - last_action > 1.5
             s = self.settings
