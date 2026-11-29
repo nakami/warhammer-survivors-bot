@@ -306,3 +306,20 @@ def test_a_blob_staying_next_to_the_player_is_a_follower(vision: Vision) -> None
     assert (follower[0], follower[1]) not in [(x, y) for x, y, _ in kept]
     assert len(kept) == 1                 # the approaching goblin is still an enemy
     vision.reset_tracks()
+
+
+def test_escapes_through_the_widest_gap_when_surrounded() -> None:
+    import math as m
+    px, py = PLAYER_POS
+    # Enemies all around at 170 px, except a gap towards the lower right (45 deg).
+    enemies = []
+    for k in range(24):
+        a = 2 * m.pi * k / 24
+        if abs(((a - m.pi / 4) + m.pi) % (2 * m.pi) - m.pi) < 0.45:
+            continue
+        enemies.append((int(px + 170 * m.cos(a)), int(py + 170 * m.sin(a)), 500))
+    steering = Steering()
+    for i in range(5):
+        decision = steering.decide(Objects(enemies=enemies), now=1.0 + 0.1 * i, health=1.0)
+    assert steering.route is not None
+    assert decision.direction == "down-right"

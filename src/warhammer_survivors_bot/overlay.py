@@ -43,6 +43,7 @@ WS_EX_NOACTIVATE = 0x08000000    # never takes focus
 
 KEY = "#ff00fe"  # transparent colour (never drawn otherwise)
 # Colours: bright and distinct on the brown/pink ground.
+ROUTE = "#b8ff3c"
 ELITE, RING, CHEST, XP, ENGAGE, ARROW, TEXT = (
     "#ff3030", "#ff9a3c", "#3cff6a", "#ffe23c", "#ff7ad9", "#40e0ff", "#ffffff")
 
@@ -171,6 +172,13 @@ class GameOverlay:
             ex, ey = P(*engage)
             c.create_oval(ex - 18, ey - 18, ex + 18, ey + 18, outline=ENGAGE, width=2)
 
+        route = v.get("route")
+        if route:
+            a, clearance = route
+            rx, ry = px + math.cos(a) * 330 * sx, py + math.sin(a) * 330 * sy
+            c.create_line(px, py, rx, ry, fill=ROUTE, width=3, dash=(10, 6))
+            c.create_text(rx, ry - 14, text=f"escape ({clearance:.0f} px)", fill=ROUTE,
+                          font=("Segoe UI", 10, "bold"))
         (dx, dy), plan = self._smoothed()
         if math.hypot(dx, dy) > 0.25:
             c.create_line(px, py, px + dx * 110 * sx, py + dy * 110 * sy, fill=ARROW,

@@ -451,6 +451,7 @@ class Bot:
                     "direction": decision.direction, "plan": decision.plan,
                     "risk": risk_level, "mood_label": mood[1],
                     "encircle": decision.encirclement,
+                    "route": steering.route,
                     # For drawing between frames: when it was seen, how the view moves.
                     "captured_at": captured_at, "camera_v": camera_v,
                 }

@@ -64,6 +64,15 @@ PRESSURE_RADIUS = 600.0
 PRESSURE_FULL = 0.12              # pressure at which the pull is at full weight
 PRESSURE_WEIGHT = 3.0
 PRESSURE_SMOOTH = 0.15            # per frame (~10 fps)
+# Escape routes when surrounded: straight paths out in ROUTE_ANGLES headings,
+# scored by their narrowest spot (clearance to the nearest enemy's edge along
+# the path); the widest one wins and is kept unless another is clearly wider.
+ROUTE_TRIGGER = 0.35              # encirclement from which a route is planned
+ROUTE_ANGLES = 32
+ROUTE_LENGTH = 360.0
+ROUTE_STEP = 30.0
+ROUTE_WEIGHT = 6.0
+ROUTE_KEEP = 0.8                  # keep the current route while >= 80 % as wide
 ESCAPE_WEIGHT = 4.0               # bonus for heading into a free gap, x encirclement
 CROWD_RADIUS = 220.0              # mild preference for open space further ahead
 CROWD_WEIGHT = 0.03
@@ -110,6 +119,7 @@ PLAN_LABELS = {
     "ring": "close in on elite", "enemies": "avoid enemies", "elite": "avoid elite",
     "escape": "escape through gap", "dodge": "dodge charge", "walls": "avoid walls",
     "space": "keep space", "pressure": "get away from the pack",
+    "route": "escape route",
     "other": "",
 }
 
@@ -189,6 +199,7 @@ class Steering:
         self.corridor: str | None = None  # set from the map profile
         self.edges: dict[str, float] = {}  # "top"/"bottom" -> world y of the edge
         self.pressure = (0.0, 0.0)  # smoothed push away from the enemies
+        self.route: tuple[float, float] | None = None  # (heading rad, clearance px)
         self._edge_readings: dict[str, list[float]] = {}
         # Elite tracking (world coordinates) to estimate how fast each one comes.
         self._elite_prev: list[tuple[float, float, float, float]] = []  # wx, wy, t, approach
@@ -416,6 +427,10 @@ class Steering:
                     for ex, ey, size in objs.elites):
                 parts["other"] -= 1.0
         parts["space"] += SPACE_WEIGHT * getattr(self, "_open_ahead", {}).get(name, 0.0)
+        if self.route is not None and (dx or dy):
+            urgency = min(1.0, (encircle - ROUTE_TRIGGER + 0.1) / 0.35)
+            along = dx * math.cos(self.route[0]) + dy * math.sin(self.route[0])
+            parts["route"] += ROUTE_WEIGHT * urgency * along
         mag = math.hypot(*self.pressure)
         if mag > 1e-6 and (dx or dy):
             along = (dx * self.pressure[0] + dy * self.pressure[1]) / mag
@@ -490,6 +505,53 @@ class Steering:
             cost = max(cost, (EDGE_MARGIN - (self.edges["bottom"] - wy)) / EDGE_MARGIN)
         return min(1.5, max(0.0, cost)) ** 2
 
+    def _route_clearance(self, objs: Objects, angle: float, now: float,
+                         blobs: np.ndarray | None = None) -> float:
+        """Narrowest clearance (px) along a straight path out; -1 if a wall or
+        map edge cuts it off early. ``blobs``: rows of (x, y, radius)."""
+        px, py = PLAYER_POS
+        dx, dy = math.cos(angle), math.sin(angle)
+        if blobs is None:
+            blobs = self._route_blobs(objs)
+        steps = np.arange(ROUTE_STEP, ROUTE_LENGTH + 1, ROUTE_STEP)
+        end = len(steps)
+        for i, d in enumerate(steps):  # walls / edges cut the path short
+            qx, qy = px + dx * d, py + dy * d
+            if (objs.blocked_at(qx, qy + FEET_OFFSET, radius=14) > 0.5
+                    or self._remembered(qx, qy + FEET_OFFSET, now)
+                    or (self.edges and self.edge_cost(qy) >= 0.9)):
+                if d < 6 * ROUTE_STEP:
+                    return -1.0
+                end = i
+                break
+        if not len(blobs):
+            return ROUTE_LENGTH
+        qx = px + dx * steps[:end, None]
+        qy = py + dy * steps[:end, None]
+        dist = np.hypot(blobs[None, :, 0] - qx, blobs[None, :, 1] - qy) - blobs[None, :, 2]
+        return float(min(ROUTE_LENGTH, dist.min()))
+
+    @staticmethod
+    def _route_blobs(objs: Objects) -> np.ndarray:
+        rows = [(ex, ey, math.sqrt(area) / 2) for ex, ey, area in objs.enemies]
+        rows += [(ex, ey, 45.0 * size) for ex, ey, size in objs.elites]
+        return np.array(rows, dtype=float).reshape(-1, 3)
+
+    def _plan_route(self, objs: Objects, encircle: float, now: float) -> None:
+        if encircle < ROUTE_TRIGGER:
+            self.route = None
+            return
+        blobs = self._route_blobs(objs)
+        options = [(self._route_clearance(objs, 2 * math.pi * k / ROUTE_ANGLES, now, blobs),
+                    2 * math.pi * k / ROUTE_ANGLES) for k in range(ROUTE_ANGLES)]
+        best_clear, best_angle = max(options)
+        if self.route is not None:
+            kept = self._route_clearance(objs, self.route[0], now, blobs)
+            if kept >= ROUTE_KEEP * best_clear and kept > 0:
+                self.route = (self.route[0], kept)
+                return
+        self.route = (best_angle, best_clear) if best_clear > 0 else None
+
     def _update_pressure(self, objs: Objects) -> None:
         px, py = PLAYER_POS
         vx = vy = 0.0
@@ -535,6 +597,7 @@ class Steering:
         px, py = PLAYER_POS
         occ = self.sectors(objs, px, py, now)
         encircle = sum(occ) / SECTORS
+        self._plan_route(objs, encircle, now)
         open_now = 1.0 - encircle
         self._open_ahead = {}
         for name, (dx, dy) in DIRECTIONS.items():
