@@ -266,3 +266,22 @@ def test_corridor_edge_is_learned_and_avoided() -> None:
     decision = steering.decide(objs, now=2.0, health=1.0)
     assert decision.target is None
     assert "up" not in decision.direction
+
+
+def test_walls_count_as_blocked_directions() -> None:
+    px, py = PLAYER_POS
+    walls = np.zeros((1080 // 4, 1920 // 4), np.uint8)
+    walls[: (py - 70) // 4, :] = 255          # wall right above the player
+    steering = Steering()
+    occ = steering.sectors(Objects(obstacles=walls), px, py, now=1.0)
+    assert sum(occ) >= 4                      # the upper quarter is closed
+
+
+def test_moves_out_of_a_pocket_at_the_wall_before_it_closes() -> None:
+    px, py = PLAYER_POS
+    walls = np.zeros((1080 // 4, 1920 // 4), np.uint8)
+    walls[: (py - 70) // 4, :] = 255          # wall above
+    # A pack closing in from the left and the lower left, open to the right.
+    enemies = [(px - 200, py + 40, 600), (px - 180, py + 170, 600), (px - 60, py + 230, 600)]
+    decision = Steering().decide(Objects(obstacles=walls, enemies=enemies), now=1.0, health=1.0)
+    assert decision.direction in ("right", "down-right")

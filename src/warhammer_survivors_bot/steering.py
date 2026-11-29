@@ -52,6 +52,11 @@ ENGAGE_WEIGHT_WITH_XP = 0.3       # engaging matters less while collecting XP
 ENGAGE_MIN_HEALTH = 0.5
 ESCAPE_RADIUS = 230.0             # enemies within this count for encirclement
 SECTORS = 16
+WALL_SECTOR_PROBE = (60.0, 110.0, 170.0)  # px: a wall this close blocks that direction
+# Planning ahead: how many directions stay open a bit further on. Against a
+# wall, enemies close the remaining gaps fast; prefer moves that keep options.
+SPACE_AHEAD = 160.0
+SPACE_WEIGHT = 3.0
 ESCAPE_WEIGHT = 4.0               # bonus for heading into a free gap, x encirclement
 CROWD_RADIUS = 220.0              # mild preference for open space further ahead
 CROWD_WEIGHT = 0.03
@@ -97,6 +102,7 @@ PLAN_LABELS = {
     "chest": "get chest", "xp": "collect XP", "engage": "engage enemies",
     "ring": "close in on elite", "enemies": "avoid enemies", "elite": "avoid elite",
     "escape": "escape through gap", "dodge": "dodge charge", "walls": "avoid walls",
+    "space": "keep space",
     "other": "",
 }
 
@@ -399,6 +405,7 @@ class Steering:
                     math.hypot(ex - px, ey - py) < _elite_inner(size) + 40.0
                     for ex, ey, size in objs.elites):
                 parts["other"] -= 1.0
+        parts["space"] += SPACE_WEIGHT * getattr(self, "_open_ahead", {}).get(name, 0.0)
         if name == self.previous and name != "stay":  # don't let idling become sticky
             parts["other"] += CONTINUITY
         if name in blocked:
@@ -469,17 +476,44 @@ class Steering:
             cost = max(cost, (EDGE_MARGIN - (self.edges["bottom"] - wy)) / EDGE_MARGIN)
         return min(1.5, max(0.0, cost)) ** 2
 
+    def sectors(self, objs: Objects, x: float, y: float, now: float) -> list[bool]:
+        """Occupied directions around (x, y): an enemy within ESCAPE_RADIUS, or a
+        wall, remembered obstacle or known map edge close by in that direction."""
+        occ = [False] * SECTORS
+        for ex, ey, _ in objs.enemies:
+            if math.hypot(ex - x, ey - y) < ESCAPE_RADIUS:
+                occ[_sector_of(ex - x, ey - y)] = True
+        for s in range(SECTORS):
+            if occ[s]:
+                continue
+            a = (s + 0.5) / SECTORS * 2 * math.pi
+            dx, dy = math.cos(a), math.sin(a)
+            for d in WALL_SECTOR_PROBE:
+                qx, qy = x + dx * d, y + FEET_OFFSET + dy * d
+                if (objs.blocked_at(qx, qy, radius=14) > 0.5 or self._remembered(qx, qy, now)
+                        or (self.edges and self.edge_cost(qy - FEET_OFFSET) >= 0.9)):
+                    occ[s] = True
+                    break
+        return occ
+
     def decide(self, objs: Objects, now: float | None = None,
                health: float | None = None) -> Decision:
         """Pick a direction. ``health`` (0..1) makes the player more careful when low."""
         now = time.monotonic() if now is None else now
-        occ = occupied_sectors(objs)
+        self.observe_edges(objs)
+        px, py = PLAYER_POS
+        occ = self.sectors(objs, px, py, now)
         encircle = sum(occ) / SECTORS
+        open_now = 1.0 - encircle
+        self._open_ahead = {}
+        for name, (dx, dy) in DIRECTIONS.items():
+            if dx or dy:
+                ahead = self.sectors(objs, px + dx * SPACE_AHEAD, py + dy * SPACE_AHEAD, now)
+                self._open_ahead[name] = 1.0 - sum(ahead) / SECTORS - open_now
         free = [not o for o in occ]
         caution = 1.0 if health is None else 1.0 + 2.0 * max(0.0, 0.6 - health) / 0.6
         caution *= 1.0 + encircle
         self._track_elites(objs, now)
-        self.observe_edges(objs)
         target = self._pick_target(objs)
         chest = self._pick_chest(objs, now)
         blocked = self.blocked(now)
