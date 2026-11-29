@@ -1,3 +1,4 @@
-Content generated with Claude
+Podcast episodes
 
-Audio generated with Gemini Notebook/NotebookLM
+Source texts (episodes/*.md): written with Claude (Anthropic), from the project history.
+Audio (episodes/*.m4a): generated from those texts with NotebookLM Audio Overview (Google Gemini).

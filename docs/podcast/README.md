@@ -1,16 +1,17 @@
 # Podcast
 
-Short episodes about how the bot came about, one topic each. The episode
-files are source documents for an AI podcast generator (made for NotebookLM's
-Audio Overview); the generated audio files go next to them.
+Short episodes (about 1.5 minutes each) about how the bot came about, one
+topic each. The source texts were written with Claude from the project
+history; the audio was generated from them with NotebookLM's Audio Overview
+(Google Gemini), see [INFO.txt](INFO.txt).
 
 | # | Episode | Source | Audio |
 |---:|---|---|---|
-| 1 | Teaching a bot to see | [source](episodes/01-teaching-a-bot-to-see.md) | - |
-| 2 | Playing while you work | [source](episodes/02-playing-while-you-work.md) | - |
-| 3 | Learning from deaths | [source](episodes/03-learning-from-deaths.md) | - |
-| 4 | The gun that fooled the bot twice | [source](episodes/04-the-gun-that-fooled-the-bot.md) | - |
-| 5 | New worlds | [source](episodes/05-new-worlds.md) | - |
+| 1 | Teaching a bot to see | [source](episodes/01-teaching-a-bot-to-see.md) | [listen](episodes/01-teaching-a-bot-to-see.m4a) (1:35) |
+| 2 | Playing while you work | [source](episodes/02-playing-while-you-work.md) | [listen](episodes/02-playing-while-you-work.m4a) (1:25) |
+| 3 | Learning from deaths | [source](episodes/03-learning-from-deaths.md) | [listen](episodes/03-learning-from-deaths.m4a) (1:28) |
+| 4 | The gun that fooled the bot twice | [source](episodes/04-the-gun-that-fooled-the-bot.md) | [listen](episodes/04-the-gun-that-fooled-the-bot.m4a) (1:29) |
+| 5 | New worlds | [source](episodes/05-new-worlds.md) | [listen](episodes/05-new-worlds.m4a) (1:40) |
 
 ## Making an episode
 
