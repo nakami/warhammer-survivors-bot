@@ -30,6 +30,9 @@ _MENU_ACTIONS: dict[Screen, tuple[str, str]] = {
     Screen.CHARACTER_SELECT: ("confirm", "Character select: keeping last character."),
     Screen.MISSION_SELECT: ("confirm", "Mission select: starting last mission."),
     Screen.GAME_OVER: ("confirm", "Game over: continuing."),
+    # Opened from the main menu (e.g. by the player): leave with Back (B / Esc),
+    # never anything else there (Y would refund every enhancement).
+    Screen.ENHANCEMENTS_MENU: ("back", "Enhancements (opened from the menu): going back."),
     Screen.OBJECTIVES: ("confirm", "Completed objectives: continuing."),
     Screen.RECAP: ("confirm", "Recap: continuing."),
 }

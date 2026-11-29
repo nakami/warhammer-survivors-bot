@@ -32,6 +32,7 @@ class Screen(Enum):
     GAME_OVER = "game_over"
     RECAP = "recap"
     ENHANCEMENTS = "enhancements"
+    ENHANCEMENTS_MENU = "enhancements_menu"  # the shop opened from the main menu (Back only)
     WARGEAR = "wargear"  # chest dialog: "Wargear Acquired!" -> opening -> Accept
     EQUIPMENT_LIST = "equipment_list"  # "Full Equipment List" overlay (B / Esc closes)
     OBJECTIVES = "objectives"  # "Completed Objectives" after a run
@@ -57,6 +58,7 @@ _TEMPLATE_POS: dict[Screen, tuple[int, int]] = {
     Screen.GAME_OVER: (760, 455),
     Screen.RECAP: (105, 25),
     Screen.ENHANCEMENTS: (105, 22),
+    Screen.ENHANCEMENTS_MENU: (107, 29),
     Screen.OBJECTIVES: (105, 22),
 }
 _SEARCH_MARGIN = 30
