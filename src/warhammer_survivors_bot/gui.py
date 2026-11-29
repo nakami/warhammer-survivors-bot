@@ -393,8 +393,18 @@ class App:
         self._external_pid = external
 
     def close(self) -> None:
+        """Stop the bot and wait until it has cleaned up (pauses the game, removes
+        the focus hook) before the window and its virtual controller go away."""
         self.bot.stop()
-        self.root.after(300, self.root.destroy)
+        deadline = time.monotonic() + 5.0
+
+        def finish() -> None:
+            if self.bot.running and time.monotonic() < deadline:
+                self.root.after(100, finish)
+            else:
+                self.root.destroy()
+
+        self.root.after(100, finish)
 
     def _append(self, msg: str) -> None:
         self.log.configure(state="normal")

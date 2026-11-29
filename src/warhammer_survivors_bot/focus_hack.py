@@ -197,6 +197,7 @@ class FocusHack:
             self._script.exports_sync.set_filter(on)
 
     def detach(self) -> None:
+        hwnd = self.hwnd
         try:
             if self._script is not None:
                 self._script.unload()
@@ -205,6 +206,24 @@ class FocusHack:
         finally:
             self._script = self._session = None
             self.hwnd = None
+            if hwnd:
+                _tell_real_focus(hwnd)
+
+
+def _tell_real_focus(hwnd: int) -> None:
+    """After unhooking, the game still believes it is focused: it was only ever
+    told so (focus-loss messages were rewritten), and with the input isolation
+    gone, keys typed into other windows would reach it (Raw Input). If it is
+    not really in front, send it the focus-loss messages it missed."""
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.PostMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
+    if user32.GetForegroundWindow() == hwnd:
+        return
+    wm_activate, wm_activateapp, wm_ncactivate, wm_killfocus = 0x0006, 0x001C, 0x0086, 0x0008
+    user32.PostMessageW(hwnd, wm_ncactivate, 0, 0)
+    user32.PostMessageW(hwnd, wm_activate, 0, 0)       # WA_INACTIVE
+    user32.PostMessageW(hwnd, wm_activateapp, 0, 0)    # another application is active
+    user32.PostMessageW(hwnd, wm_killfocus, 0, 0)
 
     def _on_message(self, message: dict, _data) -> None:
         if message.get("type") == "send":
