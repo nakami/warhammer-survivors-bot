@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from importlib import resources
+
 import cv2
 import numpy as np
 
@@ -37,11 +39,14 @@ class Card:
     is_new: bool
     is_weapon: bool
     is_main: bool = False  # the starting weapon (same icon as the first weapon slot)
+    evolves: bool = False  # the passive the starting weapon needs to evolve
 
     @property
     def kind(self) -> str:
         if self.is_main:
             return "upgrade main weapon"
+        if self.evolves:
+            return f"{'new' if self.is_new else 'upgrade'} evolution passive"
         return f"{'new' if self.is_new else 'upgrade'} {'weapon' if self.is_weapon else 'passive'}"
 
 
@@ -81,7 +86,9 @@ def read(img: np.ndarray, universe: str = WH40K) -> LevelUp:
         is_new = banner[795:818, cx - 55:cx + 55].mean() > 0.55 * 255
         is_weapon = gray[742:778, cx - 90:cx + 90].std() > 20
         is_main = bool(main is not None and _icon_match(main, img, cx) >= MAIN_MATCH)
-        cards.append(Card(i, bool(is_new), bool(is_weapon or is_main), is_main))
+        evolves = any(_icon_match(f, img, cx) >= EVOLVE_MATCH for f in _evolve_features())
+        cards.append(Card(i, bool(is_new), bool(is_weapon or is_main) and not evolves,
+                          is_main, evolves))
     return LevelUp(cards, int(_occupied(gray, _WEAPON_SLOTS)),
                    int(_occupied(gray, _PASSIVE_SLOTS)))
 
@@ -117,9 +124,30 @@ def _icon_match(main: np.ndarray, img: np.ndarray, cx: int) -> float:
     return max(float(main @ _icon_feature(box[m:80 - m, m:80 - m])) for m in (8, 11, 14, 17, 20))
 
 
+# Evolutions (atma.gg databook): Shield of Faith (40,000) and Nebulous Sea-Fog
+# (Age of Sigmar) evolve at level 8 with Bugman's Tankard (any level) when a chest
+# is opened (Emperor's Wrath / Aquatic Illusions). Icons are screenshot crops;
+# on 3,400 recorded cards the Tankard matched >= 0.95, everything else < 0.5.
+EVOLVE_ICONS = ["bugmans_tankard.png"]
+EVOLVE_MATCH = 0.85
+_EVOLVE_CACHE: list[np.ndarray] = []
+
+
+def _evolve_features() -> list[np.ndarray]:
+    if not _EVOLVE_CACHE:
+        root = resources.files("warhammer_survivors_bot") / "templates" / "items"
+        for name in EVOLVE_ICONS:
+            icon = cv2.imdecode(np.frombuffer((root / name).read_bytes(), np.uint8),
+                                cv2.IMREAD_COLOR)
+            _EVOLVE_CACHE.append(_icon_feature(icon))
+    return _EVOLVE_CACHE
+
+
 def score(card: Card, state: LevelUp) -> float:
     if card.is_main:
         return 5.0
+    if card.evolves and card.is_new:
+        return 4.5  # any level is enough: take it once, then the weapon again
     if card.is_weapon and not card.is_new:
         return 4.0
     if card.is_weapon and state.weapons < WEAPON_BUDGET:

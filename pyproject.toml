@@ -30,4 +30,4 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.setuptools.package-data]
-warhammer_survivors_bot = ["templates/*.png"]
+warhammer_survivors_bot = ["templates/*.png", "templates/items/*.png"]

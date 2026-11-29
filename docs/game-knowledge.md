@@ -29,6 +29,11 @@ take precedence.
   Power Klaw + Da Lucky Stikk -> Bale Eye,
   Storm Eagle Rocket + White Dwarf -> Deathstrike Missile,
   Nuln Oil + Hourglass -> Mordant Earth (shared with AoS).
+- Starting weapons of the characters played so far, from the atma.gg
+  databook: **Shield of Faith** (level 8) + **Bugman's Tankard** ->
+  Emperor's Wrath; **Nebulous Sea-Fog** (level 8) + **Bugman's Tankard** ->
+  Aquatic Illusions. The bot upgrades the starting weapon first and takes the
+  Tankard once.
 - After an evolution has been discovered once, matching passives are marked on
   the level-up screen in later runs; the Armoury lists discovered recipes.
 - Common advice: **focus on few weapons** and max them, and take their matching

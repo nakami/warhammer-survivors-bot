@@ -68,3 +68,12 @@ def test_highlighted_card() -> None:
     img[380:800, cx + 154:cx + 160] = GREEN
     assert levelup.highlighted(img) == 1
     assert levelup.highlighted(_frame([(True, True)], 0, 0)) is None
+
+
+def test_main_weapon_first_then_the_evolution_passive() -> None:
+    from warhammer_survivors_bot.levelup import Card, LevelUp, choose
+    state = LevelUp([Card(0, True, True), Card(1, True, False, evolves=True),
+                     Card(2, False, True, is_main=True)], weapons=2, passives=1)
+    assert choose(state).index == 2
+    state = LevelUp([Card(0, False, True), Card(1, True, False, evolves=True)], 2, 1)
+    assert choose(state).index == 1
