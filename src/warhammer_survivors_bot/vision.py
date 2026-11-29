@@ -10,6 +10,9 @@ from dataclasses import dataclass, field
 from enum import Enum
 from importlib import resources
 
+import math
+import time
+
 import cv2
 import numpy as np
 
@@ -96,6 +99,11 @@ _IGNORE = [
 
 
 Range = tuple[tuple[int, int, int], tuple[int, int, int]]
+FOLLOWER_RADIUS = 220.0   # px around the player where followers walk
+FOLLOWER_SECONDS = 4.0    # this long next to the player without a break
+FOLLOWER_STEP = 70.0      # px a tracked blob may move between frames
+FOLLOWER_SIZE = 60.0      # px around a follower's blob that belong to it
+FOLLOWER_APPROACH = 50.0  # px closer than when first seen: an approaching enemy
 
 
 @dataclass(frozen=True)
@@ -230,6 +238,10 @@ class Vision:
         self.variants = _load_variants(self.templates)
         self.universe: str | None = None  # from the UI theme of the last recognised screen
         self.profile = BASTION             # colours of the map being played
+        # Followers: detections that stay next to the player for long. Enemies there
+        # die in the aura or close in; followers stick around at their distance.
+        # Tracks: [x, y, first seen, last seen, distance when first seen]
+        self._near_tracks: list[list[float]] = []
         self._kernel = np.ones((3, 3), np.uint8)
 
     def screen(self, img: np.ndarray) -> tuple[Screen, float]:
@@ -285,6 +297,7 @@ class Vision:
             if area >= 120 and not any(x0 <= x <= x1 and y0 <= y <= y1
                                        for x0, y0, x1, y1 in friends):
                 out.enemies.append((x, y, area))
+        out.enemies = self._drop_followers(out.enemies)
 
         ground = cv2.inRange(hsv, *self.profile.ground[0])
         for lo, hi in self.profile.ground[1:]:
@@ -317,6 +330,35 @@ class Vision:
                   and not any(abs(x - ex) < 85 * size and abs(y - ey - _body_offset(size)) < 18
                               for ex, ey, size in out.elites)]
         return out
+
+    def reset_tracks(self) -> None:
+        self._near_tracks = []
+
+    def _drop_followers(self, enemies: list[tuple[int, int, int]],
+                        now: float | None = None) -> list[tuple[int, int, int]]:
+        """Forget blobs that have stayed within FOLLOWER_RADIUS of the player for
+        FOLLOWER_SECONDS without a break (followers; the camera keeps the player
+        centred, so a follower keeps roughly the same screen position)."""
+        now = time.monotonic() if now is None else now
+        px, py = PLAYER_POS
+        near = [(x, y) for x, y, _ in enemies if math.hypot(x - px, y - py) < FOLLOWER_RADIUS]
+        tracks = []
+        for x, y in near:
+            best = min(self._near_tracks, default=None,
+                       key=lambda t: math.hypot(t[0] - x, t[1] - y))
+            if best is not None and math.hypot(best[0] - x, best[1] - y) < FOLLOWER_STEP                     and now - best[3] < 0.6:
+                tracks.append([x, y, best[2], now, best[4]])
+            else:
+                tracks.append([x, y, now, now, math.hypot(x - px, y - py)])
+        # keep tracks briefly when a blob flickers out for a frame
+        tracks += [t for t in self._near_tracks if 0 < now - t[3] < 0.6
+                   and not any(math.hypot(t[0] - u[0], t[1] - u[1]) < FOLLOWER_STEP for u in tracks)]
+        self._near_tracks = tracks
+        # Enemies close in; a follower keeps its distance.
+        followers = [(t[0], t[1]) for t in tracks if now - t[2] >= FOLLOWER_SECONDS
+                     and math.hypot(t[0] - px, t[1] - py) > t[4] - FOLLOWER_APPROACH]
+        return [e for e in enemies
+                if not any(math.hypot(e[0] - fx, e[1] - fy) < FOLLOWER_SIZE for fx, fy in followers)]
 
     def _friends(self, hsv: np.ndarray) -> list[tuple[int, int, int, int]]:
         """Boxes (x0, y0, x1, y1) around followers, widened to cover the whole sprite."""

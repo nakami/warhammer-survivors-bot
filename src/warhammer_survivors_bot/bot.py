@@ -337,6 +337,7 @@ class Bot:
                 if screen == Screen.IN_RUN and run_started is None:
                     run_started = now
                     steering.reset()  # new run: forget remembered walls etc.
+                    vision.reset_tracks()
                     risk_meter.reset()
                     vision.profile = profile_for(self.mission or s.mission)
                     steering.corridor = vision.profile.corridor

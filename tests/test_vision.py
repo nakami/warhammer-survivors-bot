@@ -294,3 +294,15 @@ def test_moves_away_from_a_big_pack_early_and_keeps_going() -> None:
     directions = [steering.decide(Objects(enemies=pack), now=i * 0.1, health=1.0).direction
                   for i in range(20)]
     assert all("right" in d for d in directions[-10:])
+
+
+def test_a_blob_staying_next_to_the_player_is_a_follower(vision: Vision) -> None:
+    px, py = PLAYER_POS
+    vision.reset_tracks()
+    follower, goblin = (px - 90, py + 10, 400), (px + 150, py, 400)
+    for i in range(50):  # 5 s at 10 fps: the follower stays, goblins come and go
+        kept = vision._drop_followers([follower, (goblin[0] - 2 * i, goblin[1], 400)],
+                                      now=100.0 + 0.1 * i)
+    assert (follower[0], follower[1]) not in [(x, y) for x, y, _ in kept]
+    assert len(kept) == 1                 # the approaching goblin is still an enemy
+    vision.reset_tracks()
