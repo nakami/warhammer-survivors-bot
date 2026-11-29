@@ -11,6 +11,7 @@ SETTINGS_FILE = Path("settings.json")
 WH40K, AOS = "Warhammer 40,000", "Warhammer Age of Sigmar"
 UNIVERSES = [WH40K, AOS]
 KEEP_CHARACTER = "(keep the game's selection)"  # characters: see characters.SLOTS
+KEEP_MISSION = KEEP_CHARACTER                      # missions: see missions.ROWS
 
 
 @dataclass
@@ -27,6 +28,7 @@ class Settings:
     show_overlay: bool = True      # draw detections and plans over the game window
     universe: str = WH40K          # game mode to play (chosen at the universe screen)
     character: str = KEEP_CHARACTER  # character to play, or keep the game's selection
+    mission: str = "Imperial Bastion"  # map; the game preselects newly unlocked ones
 
     @classmethod
     def load(cls, path: Path = SETTINGS_FILE) -> Settings:

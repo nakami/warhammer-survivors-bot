@@ -25,6 +25,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | 52 | 2026-11-28 | 15.3 min | 26 | 5 | Learning mode, overnight session |
 | 79 | 2026-11-29 | 16.3 min | 28 | 8 | XP fix, elite avoidance, 19 enhancement ranks bought, chest seeking (only 9 hits) |
 | 81 | 2026-11-29 | 16.8 min | 27 | 7 | Same, learned parameters leaning to strong XP and escape pull |
+| 88 | 2026-11-29 | **23.5 min** | **40** | **11** | Gun no longer an enemy, elites kept in a ring, Strength maxed (milestones 6, 7); it unlocked a new map, Desert Wasteland |
 
 ## Milestones
 
@@ -45,6 +46,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | 7 | 2026-11-29 21:40 | The character's own gun no longer seen as an enemy (it pushed the steering away and was often the "engaged" enemy); elites and bosses kept in a ring just outside contact range instead of fled from; revised risk display | New baseline; measuring |
 | | 2026-11-29 21:32 | Overlay on the game: detections, targets, direction and plan | Easier to see what the bot does |
 | | 2026-11-29 22:00 | Universe and character dropdowns; character selection | Age of Sigmar not playable yet |
+| | 2026-11-29 22:40 | Map dropdown and map selection | Needed: the game preselects newly unlocked maps |
 
 ## Phases
 
@@ -55,7 +57,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | After milestone 3 | 1 | 13.6 min |
 | Baseline 1 (milestone 4) | 7 | 13.9 min |
 | Baseline 2 (milestone 6) | 1 | 16.4 min |
-| Baseline 3 (milestone 7) | 1 so far | 11.6 min |
+| Baseline 3 (milestone 7) | 2 so far | 17.6 min |
 
 Few runs per phase after round 1: single runs vary by several minutes, so
 only large differences mean something.
@@ -69,3 +71,6 @@ only large differences mean something.
   and keeps short-range weapons effective.
 - **Bosses and walls**: later deaths came from a boss the elite detector missed
   and from being cornered in a bunker yard.
+- **The bot's own sprite**: twice the character's gun was mistaken for
+  something else - first for XP (half of all XP targets), later for an enemy
+  right next to the character. Fixing the second gave the jump to 23.5 min.

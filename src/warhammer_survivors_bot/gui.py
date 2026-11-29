@@ -15,8 +15,10 @@ from warhammer_survivors_bot.gui_charts import LiveChart
 from warhammer_survivors_bot.learning import LEARNING_FILE, Learner
 from warhammer_survivors_bot.overlay import GameOverlay
 from warhammer_survivors_bot.runlog import RunHistory
+from warhammer_survivors_bot import missions
 from warhammer_survivors_bot.characters import SLOTS
-from warhammer_survivors_bot.settings import KEEP_CHARACTER, LABELS, UNIVERSES, WH40K, Settings
+from warhammer_survivors_bot.settings import (KEEP_CHARACTER, KEEP_MISSION, LABELS, UNIVERSES,
+                                              WH40K, Settings)
 
 _WIDTH, _HEIGHT = 540, 1000
 
@@ -78,6 +80,12 @@ class App:
         self._character_box.grid(row=1, column=1, sticky="w", padx=6, pady=(4, 0))
         self._character_box.bind("<<ComboboxSelected>>",
                                  lambda _e: self._choose_character())
+        ttk.Label(play, text="Map").grid(row=2, column=0, sticky="w", pady=(4, 0))
+        self._mission = tk.StringVar(value=self.settings.mission)
+        self._mission_box = ttk.Combobox(play, textvariable=self._mission,
+                                         state="readonly", width=34)
+        self._mission_box.grid(row=2, column=1, sticky="w", padx=6, pady=(4, 0))
+        self._mission_box.bind("<<ComboboxSelected>>", lambda _e: self._choose_mission())
         self._fill_characters()
 
         # Banner: is a bot running, and was it started here or by a script/test?
@@ -298,12 +306,26 @@ class App:
         w, h = self.root.winfo_width(), self.root.winfo_height()
         return x < g.right and x + w > g.left and y < g.bottom and y + h > g.top
 
+    def _choose_mission(self) -> None:
+        self.settings.mission = self._mission.get()
+        self.settings.save()
+        note = ("" if self.settings.mission in missions.TUNED or
+                self.settings.mission == KEEP_MISSION else
+                " - the vision is not tuned for this map yet (other colours), "
+                "expect weaker play")
+        self._append(f"Map: {self.settings.mission} (from the next run){note}")
+
     def _fill_characters(self) -> None:
         names = [KEEP_CHARACTER] + list(SLOTS.get(self.settings.universe, {}))
         self._character_box.configure(values=names)
         if self._character.get() not in names:
             self._character.set(KEEP_CHARACTER)
             self._choose_character()
+        maps = [KEEP_MISSION] + list(missions.ROWS.get(self.settings.universe, {}))
+        self._mission_box.configure(values=maps)
+        if self._mission.get() not in maps:
+            self._mission.set(missions.DEFAULT if missions.DEFAULT in maps else KEEP_MISSION)
+            self._choose_mission()
 
     def _choose_universe(self) -> None:
         self.settings.universe = self._universe.get()

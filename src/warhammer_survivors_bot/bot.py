@@ -14,7 +14,7 @@ from pathlib import Path
 
 import cv2
 
-from warhammer_survivors_bot import characters, enhance, learning, levelup, risk, runstate, window
+from warhammer_survivors_bot import characters, enhance, missions, learning, levelup, risk, runstate, window
 from warhammer_survivors_bot.capture import CaptureError, Capturer
 from warhammer_survivors_bot.runlog import RunHistory, RunRecord
 from warhammer_survivors_bot.controls import Controller, KeyboardMouse
@@ -61,6 +61,7 @@ class Bot:
         # What the bot sees and intends this frame (for the overlay); None outside runs.
         self.view: dict | None = None
         self.character = ""  # last character seen highlighted at character select
+        self.mission = ""    # last mission seen highlighted at mission select
         # Who started this bot; shown by the control window ("control window"
         # for its own runs, anything else is displayed as a test/script run).
         self.source = source
@@ -324,7 +325,8 @@ class Bot:
                     run_started = now
                     steering.reset()  # new run: forget remembered walls etc.
                     self._record = RunRecord(source=self.source, fresh=seen_menu,
-                                             character=self.character)
+                                             character=self.character,
+                                             mission=self.mission)
                     seen_menu = False
                     blackbox.clear()
                     if self.settings.learning_mode:
@@ -351,18 +353,22 @@ class Bot:
                         rec.end = "game over"
                         history.save(rec)
                         self._save_blackbox(blackbox, rec)
-                        # Learn per character: other characters play differently.
+                        # Learn per character and map: they play differently.
                         learned = {h.get("character") for h in learner.history} - {None}
+                        maps = {h.get("mission") for h in learner.history} - {None}
                         if (learner is not None and rec.config and rec.fresh
-                                and learned and rec.character not in learned):
+                                and ((learned and rec.character not in learned)
+                                     or (maps and rec.mission not in maps))):
                             self._log(f"Learning mode: {rec.character or 'unknown character'}"
-                                      " differs from the learned one; not used.")
+                                      f" on {rec.mission or 'an unknown map'} differs from "
+                                      "what was learned so far; not used.")
                         elif learner is not None and rec.config and rec.fresh:
                             value = learning.reward(rec.play_seconds, rec.level, rec.chests)
                             learner.update(rec.config, value,
                                            {"play": rec.play_seconds, "level": rec.level,
                                             "chests": rec.chests,
-                                            "character": rec.character or None})
+                                            "character": rec.character or None,
+                                            "mission": rec.mission or None})
                             self._log(f"Learning mode: run reward {value:.1f} "
                                       f"({len(learner.history)} runs learned).")
                         elif learner is not None and rec.config:
@@ -579,18 +585,33 @@ class Bot:
                     self._log("Enhancements: finishing.")
                     ctl.confirm()
                     last_action = now
-            elif (screen == Screen.CHARACTER_SELECT and s.auto_restart and menu_ready
-                    and now - screen_since > 0.8):
+            elif screen == Screen.CHARACTER_SELECT and s.auto_restart:
                 # Only Warhammer 40,000 screens are recognised so far.
-                slot = characters.highlighted(img)
-                self.character = characters.name_at(WH40K, slot) or ""
-                target = characters.SLOTS[WH40K].get(s.character)
-                if target is not None and slot is not None and slot != target:
-                    ctl.shop_select(target, slot, characters.center(target))
-                else:
-                    self._log(f"Character select: playing {self.character or 'the selected character'}.")
-                    ctl.confirm()
-                last_action = now
+                if menu_ready and now - screen_since > 0.8:  # let the screen settle
+                    slot = characters.highlighted(img)
+                    self.character = characters.name_at(WH40K, slot) or ""
+                    target = characters.SLOTS[WH40K].get(s.character)
+                    if target is not None and slot is not None and slot != target:
+                        ctl.shop_select(target, slot, characters.center(target))
+                    else:
+                        self._log("Character select: playing "
+                                  f"{self.character or 'the selected character'}.")
+                        ctl.confirm()
+                    last_action = now
+            elif screen == Screen.MISSION_SELECT and s.auto_restart:
+                if menu_ready and now - screen_since > 0.8:  # let the screen settle
+                    row = missions.highlighted(img)
+                    self.mission = missions.name_at(WH40K, row) or ""
+                    target = missions.ROWS[WH40K].get(s.mission)
+                    if target is not None and row is not None and row != target:
+                        ctl.shop_select((target, 0), (row, 0), missions.center(target))
+                        last_action = now
+                    elif row is None or (target is None and not self.mission):
+                        wait_for_user("cannot tell which mission is selected")
+                    else:
+                        self._log(f"Mission select: starting {self.mission}.")
+                        ctl.confirm()
+                        last_action = now
             elif screen in _MENU_ACTIONS:
                 if not s.auto_restart:
                     wait_for_user(f"'{LABELS['auto_restart']}' is off")
