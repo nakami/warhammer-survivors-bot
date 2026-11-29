@@ -112,6 +112,10 @@ class MapProfile:
     # "horizontal": the map is a long band bounded above and below; the bot learns
     # where the edges are and keeps to the middle.
     corridor: str | None = None
+    # Friendly followers that look like enemies in places (colour of a part only
+    # they have); enemy blobs on or next to such a part are dropped.
+    friend: tuple[Range, ...] = ()
+    friend_min_area: int = 600
 
 
 # Imperial Bastion: purple Tyranids on orange-brown ground and pink creep.
@@ -136,6 +140,9 @@ SKRAPPA_SPILL = MapProfile(
     xp_min_area=80,
     xp_max_aspect=1.6,
     corridor="horizontal",  # tree walls along the top and bottom
+    # The archer follower's golden armour passes as a goblin shield; its dark
+    # blue cloak is unique on this map.
+    friend=(((104, 120, 40), (122, 255, 200)),),
 )
 PROFILES = {p.name: p for p in (BASTION, SKRAPPA_SPILL)}
 
@@ -271,10 +278,13 @@ class Vision:
         enemy = cv2.morphologyEx(enemy, cv2.MORPH_OPEN, self._kernel)  # drop thin lines
         enemy = cv2.dilate(enemy, self._kernel, iterations=2)
         n, _, stats, cents = cv2.connectedComponentsWithStats(enemy)
+        friends = self._friends(hsv)
         for i in range(1, n):
             area = int(stats[i, cv2.CC_STAT_AREA])
-            if area >= 120:
-                out.enemies.append((int(cents[i][0]), int(cents[i][1]), area))
+            x, y = int(cents[i][0]), int(cents[i][1])
+            if area >= 120 and not any(x0 <= x <= x1 and y0 <= y <= y1
+                                       for x0, y0, x1, y1 in friends):
+                out.enemies.append((x, y, area))
 
         ground = cv2.inRange(hsv, *self.profile.ground[0])
         for lo, hi in self.profile.ground[1:]:
@@ -307,6 +317,24 @@ class Vision:
                   and not any(abs(x - ex) < 85 * size and abs(y - ey - _body_offset(size)) < 18
                               for ex, ey, size in out.elites)]
         return out
+
+    def _friends(self, hsv: np.ndarray) -> list[tuple[int, int, int, int]]:
+        """Boxes (x0, y0, x1, y1) around followers, widened to cover the whole sprite."""
+        if not self.profile.friend:
+            return []
+        # Not self._mask: a follower standing at the player overlaps the player box.
+        mask = cv2.inRange(hsv, *self.profile.friend[0])
+        for lo, hi in self.profile.friend[1:]:
+            mask |= cv2.inRange(hsv, lo, hi)
+        for x0, y0, x1, y1 in _IGNORE:
+            mask[y0:y1, x0:x1] = 0
+        n, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+        boxes = []
+        for i in range(1, n):
+            x, y, w, h, area = (int(v) for v in stats[i])
+            if area >= self.profile.friend_min_area:
+                boxes.append((x - 60, y - 30, x + w + 60, y + h + 30))
+        return boxes
 
     @staticmethod
     def _elites(hsv: np.ndarray) -> list[tuple[int, int, float]]:
