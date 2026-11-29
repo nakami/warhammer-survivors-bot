@@ -44,6 +44,13 @@ DIRECTIONS: dict[str, tuple[float, float]] = {
 
 LOOKAHEAD = (40.0, 90.0, 160.0)   # px ahead the player is assumed to be
 CONTACT_DISTANCE = 80.0           # measured: damage only below this
+# Doing damage: the starting weapons (Amalia's Shield of Faith, Lorai's
+# Nebulous Sea-Fog) are auras. Prefer moves that bring many enemies into the
+# ring between contact range and the aura's edge (weighted by size).
+AURA_RADIUS = 150.0
+AURA_INNER = 95.0                 # closer than this is contact, not a hit
+DAMAGE_WEIGHT = 0.6               # per enemy brought into the ring (learned)
+DAMAGE_CAP = 10.0                 # enemy weight counted at most
 SAFE_DISTANCE = 105.0             # danger rises steeply below this
 ENGAGE_DISTANCE = 125.0           # preferred distance to the nearest enemy (open space)
 ENGAGE_BACKOFF = 100.0            # added to it when fully surrounded
@@ -62,7 +69,7 @@ SPACE_WEIGHT = 3.0
 # over ~1 s so the bot keeps going instead of dithering frame by frame.
 PRESSURE_RADIUS = 600.0
 PRESSURE_FULL = 0.12              # pressure at which the pull is at full weight
-PRESSURE_WEIGHT = 3.0
+PRESSURE_WEIGHT = 1.5
 PRESSURE_SMOOTH = 0.15            # per frame (~10 fps)
 # Escape routes when surrounded: straight paths out in ROUTE_ANGLES headings,
 # scored by their narrowest spot (clearance to the nearest enemy's edge along
@@ -119,7 +126,7 @@ PLAN_LABELS = {
     "ring": "close in on elite", "enemies": "avoid enemies", "elite": "avoid elite",
     "escape": "escape through gap", "dodge": "dodge charge", "walls": "avoid walls",
     "space": "keep space", "pressure": "get away from the pack",
-    "route": "escape route",
+    "route": "escape route", "damage": "hit enemies in the aura",
     "other": "",
 }
 
@@ -374,7 +381,7 @@ class Steering:
                          else ENGAGE_WEIGHT)
         engage_weight *= 1.0 - encircle
         # Engaging is for single enemies and small groups, not for walking into a pack.
-        engage_weight *= max(0.0, 1.0 - math.hypot(*self.pressure) / PRESSURE_FULL)
+        engage_weight *= max(0.4, 1.0 - math.hypot(*self.pressure) / PRESSURE_FULL)
         for ahead in LOOKAHEAD:
             qx, qy = px + dx * ahead, py + dy * ahead
             for ex, ey, area in objs.enemies:
@@ -400,6 +407,9 @@ class Steering:
                 c0 = math.hypot(chest[0] - px, chest[1] - py)
                 c1 = math.hypot(chest[0] - qx, chest[1] - qy)
                 parts["chest"] += CHEST_WEIGHT * (c0 - c1) / ahead
+            if ahead == LOOKAHEAD[1] and DAMAGE_WEIGHT > 0:
+                parts["damage"] += DAMAGE_WEIGHT * (self._in_aura(objs, qx, qy)
+                                                   - self._in_aura(objs, px, py))
             if engage is not None and engage_weight > 0:
                 e0 = abs(math.hypot(engage[0] - px, engage[1] - py) - engage_distance)
                 e1 = abs(math.hypot(engage[0] - qx, engage[1] - qy) - engage_distance)
@@ -551,6 +561,15 @@ class Steering:
                 self.route = (self.route[0], kept)
                 return
         self.route = (best_angle, best_clear) if best_clear > 0 else None
+
+    @staticmethod
+    def _in_aura(objs: Objects, x: float, y: float) -> float:
+        """Enemy weight in the damage ring around (x, y)."""
+        total = 0.0
+        for ex, ey, area in objs.enemies:
+            if AURA_INNER < math.hypot(ex - x, ey - y) < AURA_RADIUS:
+                total += min(area / 400.0, 3.0)
+        return min(total, DAMAGE_CAP)
 
     def _update_pressure(self, objs: Objects) -> None:
         px, py = PLAYER_POS

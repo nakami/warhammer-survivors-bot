@@ -323,3 +323,13 @@ def test_escapes_through_the_widest_gap_when_surrounded() -> None:
         decision = steering.decide(Objects(enemies=enemies), now=1.0 + 0.1 * i, health=1.0)
     assert steering.route is not None
     assert decision.direction == "down-right"
+
+
+def test_brings_a_group_into_the_aura_but_not_into_contact() -> None:
+    px, py = PLAYER_POS
+    group = [(px + 260 + 20 * (i % 3), py - 20 + 20 * (i // 3), 400) for i in range(9)]
+    steering = Steering()
+    assert "right" in steering.decide(Objects(enemies=group), now=1.0, health=1.0).direction
+    # Already in the ring (~120 px): no closing in to contact.
+    close = [(px + 120 + 20 * (i % 3), py - 20 + 20 * (i // 3), 400) for i in range(9)]
+    assert "right" not in Steering().decide(Objects(enemies=close), now=1.0, health=1.0).direction
