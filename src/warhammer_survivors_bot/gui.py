@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import queue
+import sys
 import time
 import tkinter as tk
 from tkinter import scrolledtext, ttk
@@ -424,7 +425,9 @@ def main() -> None:
         print("The control window is already open; brought it to the front.")
         return
     root = tk.Tk()
-    App(root)
+    app = App(root)
+    if "--start" in sys.argv[1:]:  # press Start right away (unattended sessions)
+        root.after(1500, app.start)
     root.mainloop()
 
 

@@ -249,7 +249,7 @@ class Bot:
             tel = open(tel_path, "a", encoding="utf-8", buffering=1)  # line-buffered
             if new:
                 tel.write("t,hp,nearest,enemies,xp,direction,moved_x,moved_y,target_dist,"
-                          "blocked,encircle\n")
+                          "blocked,encircle,elites,nearest_elite\n")
         beat_state = "starting"
         shop_done = False          # finished buying for this shop visit
         shop_bought = 0
@@ -383,8 +383,8 @@ class Bot:
                     objs, decision.encirclement, hp)
                 mood = risk.mood(risk_level)
                 if (s.learning_mode or s.record_test_data) and now - last_box > 0.5:
-                    small = cv2.resize(img, None, fx=0.5, fy=0.5)
-                    ok, jpg = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 75])
+                    # Full resolution: elite health bars and outlines blur at half size.
+                    ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])
                     if ok:
                         blackbox.append((time.time(), jpg.tobytes(), dict(status)))
                     last_box = now
@@ -415,10 +415,13 @@ class Bot:
                     td = ("" if decision.target is None else
                           f"{((decision.target[0] - PLAYER_POS[0]) ** 2 + (decision.target[1] - PLAYER_POS[1]) ** 2) ** 0.5:.0f}")
                     near = "" if decision.nearest_enemy == float("inf") else f"{decision.nearest_enemy:.0f}"
+                    elite = min((((x - PLAYER_POS[0]) ** 2 + (y - PLAYER_POS[1]) ** 2) ** 0.5
+                                 for x, y in objs.elites), default=None)
                     tel.write(f"{time.time():.2f},{'' if hp is None else f'{hp:.3f}'},{near},"
                               f"{len(objs.enemies)},{len(objs.xp)},{decision.direction},"
                               f"{sh[0]:.1f},{sh[1]:.1f},{td},"
-                              f"{'|'.join(steering.blocked(now))},{decision.encirclement:.2f}\n")
+                              f"{'|'.join(steering.blocked(now))},{decision.encirclement:.2f},"
+                              f"{len(objs.elites)},{'' if elite is None else f'{elite:.0f}'}\n")
                 record_every = self.record_every or (30.0 if s.record_test_data else 0.0)
                 if record_every and now - last_record > record_every:
                     folder = self._debug_dir / "frames"
