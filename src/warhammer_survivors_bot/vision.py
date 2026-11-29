@@ -86,6 +86,8 @@ OBSTACLE_SCALE = 4  # obstacle mask is computed at 1/4 resolution
 # Regions ignored for object detection: (x0, y0, x1, y1)
 _IGNORE = [
     (0, 0, 1920, 110),      # top HUD: XP bar, timer, counters
+    (0, 0, 40, 1080),       # dark screen edges (vignette), never the playfield
+    (1880, 0, 1920, 1080),
     (100, 50, 400, 160),    # weapon slots
     (1720, 140, 1830, 245),  # pause button
     (915, 440, 1005, 570),  # the player sprite and health bar
@@ -119,7 +121,8 @@ SKRAPPA_SPILL = MapProfile(
     "Skrappa Spill",
     # Yellow-orange shields, and the dark rust-red shields of the red-robed goblins
     # (hue 0-12 only: the red mushrooms are pinkish, hue ~174).
-    enemy=(((12, 140, 140), (30, 255, 255)), ((0, 165, 30), (12, 255, 130))),
+    enemy=(((12, 140, 140), (30, 255, 255)), ((0, 165, 30), (12, 255, 130)),
+           ((160, 100, 20), (180, 255, 62))),  # their dark maroon robes (mushrooms: V ~90)
     # Grass, and grass tinted teal inside Lorai's aura.
     ground=(((35, 20, 40), (70, 80, 95)), ((66, 25, 60), (95, 95, 160))),
     wall=(((118, 25, 8), (158, 90, 55)),),
