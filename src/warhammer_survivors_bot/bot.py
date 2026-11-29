@@ -258,6 +258,7 @@ class Bot:
         beat_state = "starting"
         shop_done = False          # finished buying for this shop visit
         shop_bought = 0
+        shop_skip: set[str] = set()  # buying these had no effect
         shop_pending: tuple[str, object, float] | None = None  # name, ranks before, time
 
         while not self._stop.is_set():
@@ -308,6 +309,7 @@ class Bot:
                 told_waiting.clear()
                 screen_since = now
                 shop_done, shop_bought, shop_pending = False, 0, None
+                shop_skip.clear()
                 if screen == Screen.IN_RUN and run_started is None:
                     run_started = now
                     steering.reset()  # new run: forget remembered walls etc.
@@ -505,12 +507,13 @@ class Bot:
                         last_action = now
                     elif now - t_buy > 2.0:
                         self._log(f"Enhancements: buying {name} had no visible effect; "
-                                  "not buying anything else this time.")
+                                  "skipping it.")
                         self._save_debug(img, "shop_unconfirmed")
-                        shop_done, shop_pending, self.buy_once = True, None, False
+                        shop_skip.add(name)
+                        shop_pending = None
                 elif now - last_action > 0.4 and now - screen_since > 1.0:
                     shop = enhance.read(img)
-                    target = enhance.next_purchase(shop)
+                    target = enhance.next_purchase(shop, shop_skip)
                     limit = (enhance.MAX_PURCHASES_BUY_ONCE if self.buy_once
                              else enhance.MAX_PURCHASES_PER_VISIT)
                     if target is None or shop_bought >= limit:

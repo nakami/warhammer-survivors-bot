@@ -39,7 +39,7 @@ class Cell:
     name: str
     row: int
     col: int
-    state: str  # "affordable", "expensive" or "max"
+    state: str  # "affordable", "expensive", "max" or "inactive"
 
 
 @dataclass(frozen=True)
@@ -71,7 +71,10 @@ def read(img: np.ndarray) -> Shop:
         for c, cx in enumerate(COLS):
             coin = gold[price_y - 14:price_y + 14, cx - 45:cx - 20].mean() / 255
             is_red = red[price_y - 14:price_y + 14, cx - 15:cx + 40].mean() / 255
-            if coin < 0.04:
+            banner = red[top + 175:top + 196, cx - 55:cx + 55].mean() / 255
+            if banner >= 0.4:
+                state = "inactive"  # toggled off by the player: leave it alone
+            elif coin < 0.04:
                 state = "max"
             elif is_red >= 0.05:
                 state = "expensive"
@@ -85,11 +88,11 @@ def read(img: np.ndarray) -> Shop:
     return Shop(cells, best)
 
 
-def next_purchase(shop: Shop) -> Cell | None:
+def next_purchase(shop: Shop, skip: frozenset[str] | set[str] = frozenset()) -> Cell | None:
     """Highest-priority enhancement that can be bought right now."""
     for name in PRIORITY:
         cell = shop.cells.get(name)
-        if cell and cell.state == "affordable":
+        if cell and cell.state == "affordable" and name not in skip:
             return cell
     return None
 

@@ -1,3 +1,5 @@
+import numpy as np
+
 from warhammer_survivors_bot import enhance
 from warhammer_survivors_bot.enhance import Cell, Shop
 
@@ -32,3 +34,16 @@ def test_step_towards() -> None:
     assert enhance.step_towards((2, 3), (0, 3)) == "UP"
     assert enhance.step_towards((0, 2), (0, 0)) == "LEFT"
     assert enhance.step_towards((1, 1), (1, 1)) is None
+
+
+def test_inactive_and_skipped_items_are_not_bought() -> None:
+    cells = {name: enhance.Cell(name, r, c, "affordable")
+             for name, (r, c) in enhance.POSITION.items()}
+    shop = enhance.Shop(cells, (0, 0))
+    first = enhance.next_purchase(shop).name
+    assert enhance.next_purchase(shop, {first}).name != first
+
+    img = np.zeros((1080, 1920, 3), np.uint8)
+    top, cx = enhance.ROW_TOPS[0], enhance.COLS[0]
+    img[top + 172:top + 200, cx - 65:cx + 65] = (0, 0, 220)  # red "Inactive" banner
+    assert enhance.read(img).cells["Strength"].state == "inactive"
