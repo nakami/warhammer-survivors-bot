@@ -26,8 +26,14 @@ def test_each_template_is_recognised(vision: Vision, screen: Screen) -> None:
     assert score > 0.95
 
 
-def test_blank_frame_is_unknown(vision: Vision) -> None:
-    assert vision.screen(np.zeros((1080, 1920, 3), np.uint8))[0] == Screen.UNKNOWN
+def test_black_frame_is_loading(vision: Vision) -> None:
+    img = np.zeros((1080, 1920, 3), np.uint8)
+    img[990:1030, 1640:1760] = 255  # the small "Loading" label
+    assert vision.screen(img)[0] == Screen.LOADING
+
+
+def test_unrecognised_frame_is_unknown(vision: Vision) -> None:
+    assert vision.screen(np.full((1080, 1920, 3), 90, np.uint8))[0] == Screen.UNKNOWN
 
 
 def test_wrong_resolution_is_unknown(vision: Vision) -> None:

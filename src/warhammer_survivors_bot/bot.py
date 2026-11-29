@@ -363,7 +363,7 @@ class Bot:
                 mood, risk_level = risk.GAME_OVER, 1.0
             elif screen in (Screen.MAIN_MENU, Screen.CHARACTER_SELECT, Screen.MISSION_SELECT,
                             Screen.UNIVERSE, Screen.TITLE, Screen.WARNING,
-                            Screen.ENHANCEMENTS):
+                            Screen.ENHANCEMENTS, Screen.LOADING):
                 mood, risk_level = risk.IDLE, 0.0
             status = {"state": screen.value, "fps": round(fps, 1)}
             beat_state = screen.value

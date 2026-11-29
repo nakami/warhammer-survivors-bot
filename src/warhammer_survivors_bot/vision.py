@@ -19,6 +19,7 @@ PLAYER_POS = (960, 505)  # the camera keeps the player centered
 
 class Screen(Enum):
     UNKNOWN = "unknown"
+    LOADING = "loading"  # (almost) black screen between menus and runs
     WARNING = "warning"
     TITLE = "title"
     UNIVERSE = "universe"
@@ -152,6 +153,9 @@ class Vision:
                 if screen == Screen.IN_RUN and int(region.max()) < 150:
                     continue
                 return screen, score
+        # Loading screens are black apart from a small "Loading" label.
+        if float(img[::4, ::4].mean()) < 3.0:
+            return Screen.LOADING, 1.0
         return Screen.UNKNOWN, 0.0
 
     def _mask(self, hsv: np.ndarray, rng: tuple[tuple[int, ...], tuple[int, ...]]) -> np.ndarray:
