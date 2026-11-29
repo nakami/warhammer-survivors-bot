@@ -110,6 +110,13 @@ Observations gathered by playing the game through the bot's own interface
 - HUD: XP bar + level (top), timer (top center), kills and coins (top right),
   weapon/equipment slots (top left), pause button (top right).
 - Enemies drop XP skulls (grey / blue) that must be walked over.
+- **Elites** (mini-bosses) have a yellow-green outline and their own health bar
+  (about 128 px wide) below the sprite. In 66 recorded deaths they, not
+  encirclement, were the usual killer.
+- **Chests** on the ground are marked by a green "V" about 80 px above them
+  (seen drawn red or green; the meaning of the colour is not known yet).
+  Rings with a chest icon and a small triangle point to chests.
+- The character's own gun looks like a grey XP skull; pink creep is walkable.
 - **Level Up** pauses the game and shows 4 cards at roughly x = 425, 782,
   1138, 1495 (y ~ 600). Click a card to take it. `Ctrl` toggles item view,
   `E` opens the Armoury. Readable from pixels: a green **NEW** banner (item not
@@ -139,3 +146,13 @@ Observations gathered by playing the game through the bot's own interface
 - On Imperial Bastion, enemies (Tyranids) are dark purple (HSV hue ~133),
   blue XP skulls hue ~100, grey XP skulls are unsaturated. The colour ranges
   in `vision.py` will need adjusting for other maps.
+
+## Data baselines
+
+Results are only comparable within one baseline.
+
+- **Baseline 0** (up to 2026-11-29 19:22): original enhancements.
+- **Baseline 1** (from 2026-11-29 19:25): 19 more enhancement ranks bought once
+  (Wounds, Toughness, Range, Move, Aura now maxed; Strength is toggled
+  inactive), elite avoidance, XP detection fixes, chest seeking. Learning
+  statistics were restarted.

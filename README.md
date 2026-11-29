@@ -38,8 +38,14 @@ python -m warhammer_survivors_bot          # --start: press Start right away; --
   the Enhancements shop, highest priority first: Attacks, Strength, Wounds,
   Save, Reload, Toughness, Range, Move, Aura, Chance, Sustain, Skill. It only
   looks at the first three rows, so it never buys Corruption (makes the game
-  harder) and never presses Refund All; at most 10 ranks per visit, and each
-  purchase must be visible on screen or it stops buying.
+  harder) and never presses Refund All; at most 10 ranks per visit. A purchase
+  counts when the coin total changes; items that are toggled "Inactive" or do
+  not respond are skipped. `--buy-once` spends everything affordable at the
+  next shop visit only, whatever the checkbox says.
+- **Steering** keeps close to normal enemies (proximity weapons) without
+  touching them, keeps a wide berth around **elites** (recognised by their own
+  health bar), collects XP, and walks to **chests** the game marks with a
+  green "V".
 - **Situation** shows the bot's own risk assessment as a mood emoji, a word and
   a bar: relaxed, focused, tense, danger, critical (plus game over and not in a
   run). The risk combines how close the nearest enemy is (damage happens below
