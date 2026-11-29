@@ -91,7 +91,8 @@ Observations gathered by playing the game through the bot's own interface
   Wounds go from 416 to 438), so the screen has to be re-read each time.
 - Purchases are confirmed by the coin counter (top right) changing.
 - An enhancement toggled off (X) shows a red "Inactive" banner instead of its
-  rank squares; the bot never toggles it.
+  rank squares; the bot never toggles it. X (Xbox layout) switches an
+  enhancement between active and inactive; inactive ones cannot be bought.
 
 ## Screen flow
 
@@ -155,4 +156,6 @@ Results are only comparable within one baseline.
 - **Baseline 1** (from 2026-11-29 19:25): 19 more enhancement ranks bought once
   (Wounds, Toughness, Range, Move, Aura now maxed; Strength is toggled
   inactive), elite avoidance, XP detection fixes, chest seeking. Learning
-  statistics were restarted.
+  statistics were restarted. 7 runs: 5 of them lasted 13.5-16.8 min.
+- **Baseline 2** (from 2026-11-29 ~21:20): Strength switched to active and
+  maxed by the player; boss detection. Learning statistics restarted again.
