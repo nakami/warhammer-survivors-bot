@@ -18,12 +18,21 @@ from __future__ import annotations
 import json
 import math
 import random
+import re
 import time
 from pathlib import Path
 
 from warhammer_survivors_bot import steering
 
-LEARNING_FILE = Path("learning.json")
+LEARNING_FILE = Path("learning.json")   # legacy single file (Amalia, Imperial Bastion)
+LEARNING_DIR = Path("learning")          # one file per character and map
+
+
+def learning_file(character: str | None, mission: str | None) -> Path:
+    """Characters and maps play differently, so each pair learns on its own."""
+    def slug(text: str | None) -> str:
+        return re.sub(r"[^A-Za-z0-9]+", "-", text or "unknown").strip("-")
+    return LEARNING_DIR / f"{slug(character)}__{slug(mission)}.json"
 
 # Parameter -> candidate values (the current hand-tuned default is among them).
 PARAMETERS: dict[str, list[float]] = {
@@ -71,6 +80,7 @@ class Learner:
                 self.stats[p].setdefault(_key(v), [0, 0.0, 0.0])
 
     def save(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps({"stats": self.stats, "history": self.history}, indent=1),
                        encoding="utf-8")

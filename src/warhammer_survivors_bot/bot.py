@@ -333,7 +333,9 @@ class Bot:
                     seen_menu = False
                     blackbox.clear()
                     if self.settings.learning_mode:
-                        learner = learner or learning.Learner()
+                        path = learning.learning_file(self.character, self.mission)
+                        if learner is None or learner.path != path:
+                            learner = learning.Learner(path)
                         config = learner.choose()
                         learner.apply(config)
                         self._record.config = config
@@ -356,16 +358,8 @@ class Bot:
                         rec.end = "game over"
                         history.save(rec)
                         self._save_blackbox(blackbox, rec)
-                        # Learn per character and map: they play differently.
-                        learned = {h.get("character") for h in learner.history} - {None}
-                        maps = {h.get("mission") for h in learner.history} - {None}
-                        if (learner is not None and rec.config and rec.fresh
-                                and ((learned and rec.character not in learned)
-                                     or (maps and rec.mission not in maps))):
-                            self._log(f"Learning mode: {rec.character or 'unknown character'}"
-                                      f" on {rec.mission or 'an unknown map'} differs from "
-                                      "what was learned so far; not used.")
-                        elif learner is not None and rec.config and rec.fresh:
+                        # The learner was chosen for this run's character and map.
+                        if learner is not None and rec.config and rec.fresh:
                             value = learning.reward(rec.play_seconds, rec.level, rec.chests)
                             learner.update(rec.config, value,
                                            {"play": rec.play_seconds, "level": rec.level,
@@ -373,7 +367,9 @@ class Bot:
                                             "character": rec.character or None,
                                             "mission": rec.mission or None})
                             self._log(f"Learning mode: run reward {value:.1f} "
-                                      f"({len(learner.history)} runs learned).")
+                                      f"({len(learner.history)} runs learned for "
+                                      f"{rec.character or 'unknown'} on "
+                                      f"{rec.mission or 'unknown'}).")
                         elif learner is not None and rec.config:
                             self._log("Learning mode: run was resumed mid-way, "
                                       "not used for learning.")

@@ -39,3 +39,11 @@ def test_apply_and_restore(tmp_path: Path) -> None:
 
 def test_reward_prefers_progress() -> None:
     assert learning.reward(600, 15, 3) > learning.reward(600, 8, 0)
+
+
+def test_each_character_and_map_has_its_own_file() -> None:
+    from warhammer_survivors_bot.learning import learning_file
+    a = learning_file("Lorai, Child of the Abyss", "Skrappa Spill")
+    b = learning_file("Sister Superior Amalia Novena", "Skrappa Spill")
+    assert a != b and a.name == "Lorai-Child-of-the-Abyss__Skrappa-Spill.json"
+    assert learning_file(None, None).name == "unknown__unknown.json"

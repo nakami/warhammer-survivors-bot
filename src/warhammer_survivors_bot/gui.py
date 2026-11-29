@@ -12,7 +12,7 @@ from tkinter import scrolledtext, ttk
 from warhammer_survivors_bot import __version__, risk, runstate, window
 from warhammer_survivors_bot.bot import Bot
 from warhammer_survivors_bot.gui_charts import LiveChart
-from warhammer_survivors_bot.learning import LEARNING_FILE, Learner
+from warhammer_survivors_bot.learning import Learner, learning_file
 from warhammer_survivors_bot.overlay import GameOverlay
 from warhammer_survivors_bot.runlog import RunHistory
 from warhammer_survivors_bot import missions
@@ -217,13 +217,17 @@ class App:
         root.after(100, self._draw_overlay)
 
     def _refresh_learning(self) -> None:
+        # Show what is learned for the character and map being (or about to be) played.
+        character = self.bot.character or self.settings.character
+        mission = self.bot.mission or self.settings.mission
+        path = learning_file(character, mission)
         try:
-            mtime = LEARNING_FILE.stat().st_mtime
+            mtime = (path, path.stat().st_mtime)
         except OSError:
-            mtime = None
-        if mtime is not None and mtime != self._learn_mtime:
+            mtime = (path, None)
+        if mtime != self._learn_mtime:
             self._learn_mtime = mtime
-            learner = Learner()
+            learner = Learner(path)
             self._learn.delete(*self._learn.get_children())
             last_param = None
             for param, value, n, mean, prob in learner.summary():
@@ -233,8 +237,10 @@ class App:
                                                       f"{mean:.1f}" if n else "-",
                                                       f"{prob:.0%}"))
             rewards = [h["reward"] for h in learner.history]
+            self._learn_summary.set(f"{character} on {mission}: nothing learned yet.")
             if rewards:
-                text = (f"{len(rewards)} run(s) learned, average reward "
+                text = (f"{character} on {mission}: {len(rewards)} run(s) learned, "
+                        f"average reward "
                         f"{sum(rewards) / len(rewards):.1f}.")
                 if len(rewards) >= 10:
                     first, last = rewards[:5], rewards[-5:]
