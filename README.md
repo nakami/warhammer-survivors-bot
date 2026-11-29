@@ -25,7 +25,7 @@ pip install -e ".[dev]"
 Start the game, then open the control window:
 
 ```powershell
-python -m warhammer_survivors_bot          # add --start to press Start right away
+python -m warhammer_survivors_bot          # --start: press Start right away; --buy-once: spend all coins at the next shop visit
 ```
 
 - **Start** / **Stop** run the bot. **F8** also stops it. When it stops during

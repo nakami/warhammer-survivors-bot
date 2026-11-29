@@ -51,6 +51,9 @@ class Bot:
         # frames saved every `record_every` seconds to <debug_dir>/frames/.
         self.telemetry = telemetry
         self.record_every = record_every
+        # Spend all affordable coins at the next shop visit only, whatever the
+        # 'buy enhancements' setting says; switches itself off afterwards.
+        self.buy_once = False
         # Who started this bot; shown by the control window ("control window"
         # for its own runs, anything else is displayed as a test/script run).
         self.source = source
@@ -482,7 +485,8 @@ class Bot:
                 self._log("Game is paused: resuming.")
                 ctl.resume()
                 last_action = now
-            elif screen == Screen.ENHANCEMENTS and s.buy_enhancements and not shop_done:
+            elif (screen == Screen.ENHANCEMENTS and (s.buy_enhancements or self.buy_once)
+                    and not shop_done):
                 if shop_pending is not None:
                     # Only count a purchase once the item's rank squares changed.
                     name, before, t_buy = shop_pending
@@ -502,13 +506,16 @@ class Bot:
                         self._log(f"Enhancements: buying {name} had no visible effect; "
                                   "not buying anything else this time.")
                         self._save_debug(img, "shop_unconfirmed")
-                        shop_done, shop_pending = True, None
+                        shop_done, shop_pending, self.buy_once = True, None, False
                 elif now - last_action > 0.4 and now - screen_since > 1.0:
                     shop = enhance.read(img)
                     target = enhance.next_purchase(shop)
-                    if target is None or shop_bought >= enhance.MAX_PURCHASES_PER_VISIT:
+                    limit = (enhance.MAX_PURCHASES_BUY_ONCE if self.buy_once
+                             else enhance.MAX_PURCHASES_PER_VISIT)
+                    if target is None or shop_bought >= limit:
                         self._log(f"Enhancements: done shopping ({shop_bought} rank(s) bought).")
-                        shop_done = True
+                        self._save_debug(img, "shop_done")
+                        shop_done, self.buy_once = True, False
                     elif shop.selected != (target.row, target.col):
                         ctl.shop_select((target.row, target.col), shop.selected,
                                         enhance.center(target.row, target.col))

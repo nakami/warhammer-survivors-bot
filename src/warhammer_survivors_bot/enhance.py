@@ -29,6 +29,7 @@ GRID = [
 PRIORITY = ["Attacks", "Strength", "Wounds", "Save", "Reload", "Toughness", "Range",
             "Move", "Aura", "Chance", "Sustain", "Skill"]
 MAX_PURCHASES_PER_VISIT = 10
+MAX_PURCHASES_BUY_ONCE = 200  # one-time 'spend everything' visit (safety bound)
 
 POSITION = {name: (r, c) for r, row in enumerate(GRID) for c, name in enumerate(row)}
 

@@ -426,6 +426,8 @@ def main() -> None:
         return
     root = tk.Tk()
     app = App(root)
+    if "--buy-once" in sys.argv[1:]:  # spend all coins at the next shop visit
+        app.bot.buy_once = True
     if "--start" in sys.argv[1:]:  # press Start right away (unattended sessions)
         root.after(1500, app.start)
     root.mainloop()
