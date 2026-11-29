@@ -66,6 +66,9 @@ ENEMY_HSV = ((115, 60, 30), (165, 255, 200))
 XP_BLUE_HSV = ((92, 140, 80), (108, 255, 255))
 XP_GREY_HSV = ((0, 0, 60), (180, 35, 170))
 GROUND_HSV = ((4, 100, 80), (16, 200, 200))   # the orange-brown wasteland floor
+# Ground items worth walking to (supply chests) are marked by a bright green "V".
+MARKER_HSV = ((62, 170, 140), (84, 255, 255))
+CHEST_BELOW_MARKER = 80     # px from the marker's center down to the chest
 CREEP_HSV = ((158, 60, 80), (180, 210, 220))    # pink tyranid creep, also walkable
 # The character's own gun and armour plates pass the grey "skull" test. Pickups
 # this close are collected anyway, so nothing that near counts as a target.
@@ -103,6 +106,8 @@ class Objects:
     xp: list[tuple[int, int]] = field(default_factory=list)
     # Elites (green-outlined mini-bosses), located by their own health bar: x, y of the body.
     elites: list[tuple[int, int]] = field(default_factory=list)
+    # Chests / supply drops marked by the game: x, y of the item (below its marker).
+    chests: list[tuple[int, int]] = field(default_factory=list)
     # Walls/buildings at 1/OBSTACLE_SCALE resolution (uint8, 255 = blocked), if computed.
     obstacles: np.ndarray | None = None
 
@@ -180,6 +185,7 @@ class Vision:
                 out.xp.append((int(cents[i][0]), int(cents[i][1])))
 
         out.elites = self._elites(hsv)
+        out.chests = self._chests(hsv)
         out.obstacles = self._obstacles(hsv)
         px, py = PLAYER_POS
         out.xp = [(x, y) for x, y in out.xp
@@ -214,6 +220,27 @@ class Vision:
             if (above <= 60).mean() < 0.5 or (below <= 60).mean() < 0.5:
                 continue  # a red streak (blood, effects), not a framed bar
             out.append((x + ELITE_BAR_WIDTH // 2, y - ELITE_BODY_ABOVE_BAR))
+        return out
+
+    @staticmethod
+    def _chests(hsv: np.ndarray) -> list[tuple[int, int]]:
+        """Downward-pointing green triangles (wide top, narrow bottom). The
+        larger rings with a chest icon (pointers) are rejected by size/shape."""
+        green = cv2.inRange(hsv, MARKER_HSV[0], MARKER_HSV[1])
+        green[:ELITE_BAR_TOP + 20] = 0
+        green = cv2.dilate(green, np.ones((5, 5), np.uint8))
+        n, labels, stats, _ = cv2.connectedComponentsWithStats(green)
+        out = []
+        for i in range(1, n):
+            x, y, w, h, area = (int(v) for v in stats[i])
+            if not (20 <= w <= 52 and 20 <= h <= 52 and area >= 0.3 * w * h):
+                continue
+            blob = labels[y:y + h, x:x + w] == i
+            quarter = max(1, h // 4)
+            top = np.ptp(np.nonzero(blob[:quarter].any(axis=0))[0]) + 1
+            bottom = np.ptp(np.nonzero(blob[-quarter:].any(axis=0))[0]) + 1
+            if top >= 1.6 * bottom and top >= 0.75 * w:
+                out.append((x + w // 2, y + h // 2 + CHEST_BELOW_MARKER))
         return out
 
     def _obstacles(self, hsv: np.ndarray) -> np.ndarray:

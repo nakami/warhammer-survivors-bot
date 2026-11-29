@@ -145,3 +145,30 @@ def test_xp_on_pink_creep_is_found(vision: Vision) -> None:
     img = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
     _skull(img, 400, 400)
     assert len(vision.objects(img).xp) == 1
+
+
+def _marker(img: np.ndarray, x: int, y: int) -> None:
+    """The green "V" above a chest (BGR)."""
+    pts = np.array([[x - 20, y - 18], [x - 8, y - 18], [x, y - 4], [x + 8, y - 18],
+                    [x + 20, y - 18], [x + 3, y + 20], [x - 3, y + 20]])
+    cv2.fillPoly(img, [pts], (80, 220, 20))
+
+
+def test_marked_chest_is_found_below_its_marker(vision: Vision) -> None:
+    img = np.full((1080, 1920, 3), (60, 110, 160), np.uint8)
+    _marker(img, 600, 300)
+    cv2.circle(img, (1300, 300), 32, (80, 220, 20), 6)  # pointer ring: not a chest
+    chests = vision.objects(img).chests
+    assert len(chests) == 1
+    assert abs(chests[0][0] - 600) <= 3 and abs(chests[0][1] - 380) <= 6
+
+
+def test_steering_walks_to_chest_and_gives_up_eventually() -> None:
+    px, py = PLAYER_POS
+    steering = Steering()
+    objs = Objects(chests=[(px + 300, py)])
+    decision = steering.decide(objs, now=100.0)
+    assert decision.chest and "right" in decision.direction
+    for t in range(1, 20):
+        decision = steering.decide(objs, now=100.0 + t)
+    assert decision.chest is None  # patience ran out

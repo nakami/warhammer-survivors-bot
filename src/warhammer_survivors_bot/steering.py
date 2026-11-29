@@ -62,6 +62,9 @@ XP_SAFETY = 95.0                  # pickups with an enemy closer than this are s
 ELITE_SAFE_DISTANCE = 210.0
 ELITE_WEIGHT = 4.0
 ELITE_BODY = 90.0                 # enemy blobs this close to an elite are part of it
+CHEST_WEIGHT = 3.0                # reward for closing in on a marked chest
+CHEST_PATIENCE = 15.0             # s of chasing one before giving up for a while
+CHEST_COOLDOWN = 45.0
 XP_CLUSTER = 90.0                 # pickups this close together count as a group
 CONTINUITY = 0.25
 BLOCKED_PENALTY = 5.0
@@ -82,6 +85,7 @@ class Decision:
     target: tuple[int, int] | None       # chosen XP pickup
     engage: tuple[int, int] | None = None  # enemy being kept at engage distance
     encirclement: float = 0.0            # 0 = open space, 1 = surrounded
+    chest: tuple[int, int] | None = None  # marked chest being walked to
 
 
 class MotionTracker:
@@ -132,6 +136,9 @@ class Steering:
         self.world = [0.0, 0.0]  # integrated player position (px since run start)
         self._memory: dict[tuple[int, int], float] = {}  # stuck places -> expiry
         self._last_target: tuple[int, int] | None = None
+        self._chest_since: float | None = None
+        self._chest_seen = 0.0
+        self._chest_ignore_until = 0.0
 
     def reset(self) -> None:
         """Forget everything run-specific (call when a new run starts)."""
@@ -234,14 +241,37 @@ class Steering:
         self._last_target = best
         return best
 
+    def _pick_chest(self, objs: Objects, now: float) -> tuple[int, int] | None:
+        """Nearest marked chest, unless an elite guards it or we have been
+        trying in vain (unreachable, or it cannot be opened)."""
+        px, py = PLAYER_POS
+        if self._chest_since is not None and now - self._chest_seen > 3.0:
+            self._chest_since = None  # lost sight: start counting anew
+        if now < self._chest_ignore_until or CHEST_WEIGHT <= 0:
+            return None
+        chests = [c for c in objs.chests
+                  if all(math.hypot(c[0] - x, c[1] - y) >= ELITE_SAFE_DISTANCE
+                         for x, y in objs.elites)]
+        if not chests:
+            return None
+        self._chest_seen = now
+        if self._chest_since is None:
+            self._chest_since = now
+        elif now - self._chest_since > CHEST_PATIENCE:
+            self._chest_since, self._chest_ignore_until = None, now + CHEST_COOLDOWN
+            return None
+        return min(chests, key=lambda c: math.hypot(c[0] - px, c[1] - py))
+
     def _score(self, name: str, objs: Objects, target: tuple[int, int] | None,
                blocked: list[str], caution: float, engage: tuple[int, int] | None,
-               encircle: float, free: list[bool], now: float) -> float:
+               encircle: float, free: list[bool], now: float,
+               chest: tuple[int, int] | None = None) -> float:
         dx, dy = DIRECTIONS[name]
         px, py = PLAYER_POS
         total = 0.0
         engage_distance = ENGAGE_DISTANCE + ENGAGE_BACKOFF * encircle
-        engage_weight = (ENGAGE_WEIGHT_WITH_XP if target is not None else ENGAGE_WEIGHT)
+        engage_weight = (ENGAGE_WEIGHT_WITH_XP if target is not None or chest is not None
+                         else ENGAGE_WEIGHT)
         engage_weight *= 1.0 - encircle
         for ahead in LOOKAHEAD:
             qx, qy = px + dx * ahead, py + dy * ahead
@@ -258,6 +288,10 @@ class Steering:
                 d0 = math.hypot(target[0] - px, target[1] - py)
                 d1 = math.hypot(target[0] - qx, target[1] - qy)
                 total += TARGET_WEIGHT * (d0 - d1) / ahead
+            if chest is not None:
+                c0 = math.hypot(chest[0] - px, chest[1] - py)
+                c1 = math.hypot(chest[0] - qx, chest[1] - qy)
+                total += CHEST_WEIGHT * (c0 - c1) / ahead
             if engage is not None and engage_weight > 0:
                 e0 = abs(math.hypot(engage[0] - px, engage[1] - py) - engage_distance)
                 e1 = abs(math.hypot(engage[0] - qx, engage[1] - qy) - engage_distance)
@@ -292,6 +326,7 @@ class Steering:
         caution = 1.0 if health is None else 1.0 + 2.0 * max(0.0, 0.6 - health) / 0.6
         caution *= 1.0 + encircle
         target = self._pick_target(objs)
+        chest = self._pick_chest(objs, now)
         blocked = self.blocked(now)
         px, py = PLAYER_POS
         engage = None
@@ -302,11 +337,11 @@ class Steering:
             ex, ey, _ = min(foes, key=lambda e: math.hypot(e[0] - px, e[1] - py))
             engage = (ex, ey)
         scores = {name: self._score(name, objs, target, blocked, caution, engage,
-                                    encircle, free, now)
+                                    encircle, free, now, chest)
                   for name in DIRECTIONS}
         best = max(scores, key=scores.__getitem__)
         self.previous = best
         nearest = min(
             (math.hypot(ex - px, ey - py) for ex, ey, _ in objs.enemies), default=math.inf
         )
-        return Decision(best, scores[best], nearest, target, engage, encircle)
+        return Decision(best, scores[best], nearest, target, engage, encircle, chest)

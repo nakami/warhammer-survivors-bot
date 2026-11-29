@@ -114,6 +114,8 @@ class Bot:
             cv2.circle(vis, (gx, gy), 6, (255, 255, 0), 2)
         for ex, ey in objs.elites:
             cv2.circle(vis, (ex, ey), 60, (0, 0, 255), 4)
+        for cx, cy in objs.chests:
+            cv2.rectangle(vis, (cx - 35, cy - 30), (cx + 35, cy + 30), (0, 255, 0), 3)
         if decision.target:
             cv2.circle(vis, decision.target, 16, (0, 255, 0), 3)
         px, py = PLAYER_POS
@@ -252,7 +254,7 @@ class Bot:
             tel = open(tel_path, "a", encoding="utf-8", buffering=1)  # line-buffered
             if new:
                 tel.write("t,hp,nearest,enemies,xp,direction,moved_x,moved_y,target_dist,"
-                          "blocked,encircle,elites,nearest_elite\n")
+                          "blocked,encircle,elites,nearest_elite,chest\n")
         beat_state = "starting"
         shop_done = False          # finished buying for this shop visit
         shop_bought = 0
@@ -411,6 +413,7 @@ class Bot:
                               f"xp {len(objs.xp):<3} near {near:<4} hp {hp_s} "
                               f"surr {decision.encirclement:.0%}"
                               + (f"  ELITE x{len(objs.elites)}" if objs.elites else "")
+                              + ("  -> chest" if decision.chest else "")
                               + (f"  wall: {blocked}" if blocked else ""))
                     last_report = now
                 if tel is not None:
@@ -424,7 +427,8 @@ class Bot:
                               f"{len(objs.enemies)},{len(objs.xp)},{decision.direction},"
                               f"{sh[0]:.1f},{sh[1]:.1f},{td},"
                               f"{'|'.join(steering.blocked(now))},{decision.encirclement:.2f},"
-                              f"{len(objs.elites)},{'' if elite is None else f'{elite:.0f}'}\n")
+                              f"{len(objs.elites)},{'' if elite is None else f'{elite:.0f}'},"
+                              f"{'' if decision.chest is None else 1}\n")
                 record_every = self.record_every or (30.0 if s.record_test_data else 0.0)
                 if record_every and now - last_record > record_every:
                     folder = self._debug_dir / "frames"
