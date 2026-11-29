@@ -39,7 +39,17 @@ def test_stop_request_roundtrip() -> None:
 def test_clear_leaves_other_processes_alone() -> None:
     runstate.heartbeat("script", time.time(), "in_run")
     data = runstate.STATUS_FILE.read_text(encoding="utf-8").replace(
-        f'"pid": {os.getpid()}', '"pid": 999999')
+        f'"pid": {os.getpid()}', f'"pid": {os.getppid()}')  # another live process
     runstate.STATUS_FILE.write_text(data, encoding="utf-8")
     runstate.clear()
-    assert runstate.current()["pid"] == 999999
+    assert runstate.current()["pid"] == os.getppid()
+
+
+def test_heartbeat_of_a_killed_process_is_ignored(tmp_path, monkeypatch) -> None:
+    import json
+    import time
+
+    monkeypatch.setattr(runstate, "STATUS_FILE", tmp_path / "running.json")
+    (tmp_path / "running.json").write_text(json.dumps(
+        {"pid": 999999, "source": "x", "started": 0, "updated": time.time(), "state": "in_run"}))
+    assert runstate.current() is None

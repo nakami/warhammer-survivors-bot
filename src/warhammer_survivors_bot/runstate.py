@@ -60,7 +60,33 @@ def current() -> dict | None:
         return None
     if time.time() - data.get("updated", 0) > STALE_AFTER:
         return None
+    if not _alive(int(data.get("pid", 0))):
+        return None  # the process was killed before it could clear its heartbeat
     return data
+
+
+def _alive(pid: int) -> bool:
+    """Is a process with this id still running?"""
+    if pid == os.getpid():
+        return True
+    if os.name != "nt":
+        try:
+            os.kill(pid, 0)
+            return True
+        except OSError:
+            return False
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return False
+    try:
+        code = ctypes.c_ulong()
+        kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
+        return code.value == 259  # STILL_ACTIVE
+    finally:
+        kernel32.CloseHandle(handle)
 
 
 def log_file(pid: int) -> Path:
