@@ -57,10 +57,19 @@ CROWD_RADIUS = 220.0              # mild preference for open space further ahead
 CROWD_WEIGHT = 0.03
 TARGET_WEIGHT = 3.0               # reward for closing in on the XP target
 XP_SAFETY = 95.0                  # pickups with an enemy closer than this are skipped
-# Elites (mini-bosses, see Vision._elites) killed the player in most recorded
-# deaths: they hit hard and walk straight at the player. Keep a wide berth.
-ELITE_SAFE_DISTANCE = 210.0
+# Elites and bosses (see Vision._elites) hit hard, but only on contact: in the
+# telemetry, hits came at < 90 px from an elite's body center and never at
+# 90-150 px. Short-range weapons need the player close, so keep them in a ring:
+# just outside contact range (+ a margin, + how fast they come at us), pulled
+# back in when healthy and too far, pushed out steeply when too close.
+ELITE_CONTACT = 80.0              # px for an elite (size 1); scales with size
+ELITE_MARGIN = 50.0               # safety margin outside contact range (learned)
 ELITE_WEIGHT = 4.0
+ELITE_ENGAGE_WEIGHT = 1.5         # pull back into the ring when too far away
+ELITE_REACTION = 0.4              # s of approach speed added to the ring
+ELITE_CHARGE_SPEED = 250.0        # px/s towards us: treat as a charge, sidestep
+DODGE_WEIGHT = 3.0
+ELITE_TRACK = 90.0                # px an elite may move between frames (matching)
 ELITE_BODY = 90.0                 # enemy blobs this close to an elite are part of it
 CHEST_WEIGHT = 3.0                # reward for closing in on a marked chest
 CHEST_PATIENCE = 15.0             # s of chasing one before giving up for a while
@@ -111,9 +120,11 @@ def _danger(d: float) -> float:
     return (SAFE_DISTANCE / max(d, 20.0)) ** 4
 
 
-def _elite_safe(size: float) -> float:
-    """Berth to keep around an elite (size 1) or a larger boss."""
-    return ELITE_SAFE_DISTANCE * math.sqrt(size)
+def _elite_inner(size: float, approach: float = 0.0) -> float:
+    """Closest an elite (size 1) or a larger boss should come: its contact
+    range, a margin, and the distance it covers in our reaction time."""
+    return (ELITE_CONTACT * size + ELITE_MARGIN
+            + min(150.0, max(0.0, approach) * ELITE_REACTION))
 
 
 def occupied_sectors(objs: Objects) -> list[bool]:
@@ -144,6 +155,9 @@ class Steering:
         self._chest_since: float | None = None
         self._chest_seen = 0.0
         self._chest_ignore_until = 0.0
+        # Elite tracking (world coordinates) to estimate how fast each one comes.
+        self._elite_prev: list[tuple[float, float, float, float]] = []  # wx, wy, t, approach
+        self.elite_approach: list[float] = []  # px/s towards us, per current elite
 
     def reset(self) -> None:
         """Forget everything run-specific (call when a new run starts)."""
@@ -233,7 +247,7 @@ class Steering:
         for gx, gy in objs.xp:
             if any(math.hypot(ex - gx, ey - gy) < XP_SAFETY for ex, ey, _ in objs.enemies):
                 continue
-            if any(math.hypot(ex - gx, ey - gy) < _elite_safe(size)
+            if any(math.hypot(ex - gx, ey - gy) < _elite_inner(size) + 40.0
                    for ex, ey, size in objs.elites):
                 continue
             if not self._clear_path(objs, (px, py + FEET_OFFSET), (gx, gy)):
@@ -256,7 +270,7 @@ class Steering:
         if now < self._chest_ignore_until or CHEST_WEIGHT <= 0:
             return None
         chests = [c for c in objs.chests
-                  if all(math.hypot(c[0] - x, c[1] - y) >= _elite_safe(size)
+                  if all(math.hypot(c[0] - x, c[1] - y) >= _elite_inner(size) + 40.0
                          for x, y, size in objs.elites)]
         if not chests:
             return None
@@ -268,10 +282,36 @@ class Steering:
             return None
         return min(chests, key=lambda c: math.hypot(c[0] - px, c[1] - py))
 
+    def _approach(self, i: int) -> float:
+        return self.elite_approach[i] if i < len(self.elite_approach) else 0.0
+
+    def _track_elites(self, objs: Objects, now: float) -> None:
+        """Match elites with the previous frame (world coordinates, so our own
+        movement does not count) and estimate how fast each comes towards us."""
+        px, py = PLAYER_POS
+        wx0, wy0 = self.world
+        current, speeds = [], []
+        for ex, ey, _ in objs.elites:
+            wx, wy = wx0 + ex - px, wy0 + ey - py
+            approach = 0.0
+            prev = min(self._elite_prev, default=None,
+                       key=lambda p: math.hypot(p[0] - wx, p[1] - wy))
+            if prev is not None and math.hypot(prev[0] - wx, prev[1] - wy) < ELITE_TRACK:
+                dt = now - prev[2]
+                if 0.0 < dt < 1.0:
+                    d = math.hypot(wx0 - wx, wy0 - wy) or 1.0
+                    ux, uy = (wx0 - wx) / d, (wy0 - wy) / d  # towards the player
+                    v = ((wx - prev[0]) * ux + (wy - prev[1]) * uy) / dt
+                    approach = 0.6 * prev[3] + 0.4 * v  # smoothed
+            current.append((wx, wy, now, approach))
+            speeds.append(approach)
+        self._elite_prev, self.elite_approach = current, speeds
+
     def _score(self, name: str, objs: Objects, target: tuple[int, int] | None,
                blocked: list[str], caution: float, engage: tuple[int, int] | None,
                encircle: float, free: list[bool], now: float,
-               chest: tuple[int, int] | None = None) -> float:
+               chest: tuple[int, int] | None = None,
+               ring: tuple[tuple[int, int], float] | None = None) -> float:
         dx, dy = DIRECTIONS[name]
         px, py = PLAYER_POS
         total = 0.0
@@ -287,9 +327,15 @@ class Steering:
                 total -= caution * weight * _danger(d)
                 if ahead == LOOKAHEAD[-1] and d < CROWD_RADIUS:
                     total -= CROWD_WEIGHT * weight
-            for ex, ey, size in objs.elites:
+            for i, (ex, ey, size) in enumerate(objs.elites):
                 d = math.hypot(ex - qx, ey - qy)
-                total -= caution * ELITE_WEIGHT * (_elite_safe(size) / max(d, 20.0)) ** 4
+                inner = _elite_inner(size, self._approach(i))
+                total -= caution * ELITE_WEIGHT * (inner / max(d, 20.0)) ** 6
+            if ring is not None:
+                (rx, ry), ring_distance = ring
+                r0 = abs(math.hypot(rx - px, ry - py) - ring_distance)
+                r1 = abs(math.hypot(rx - qx, ry - qy) - ring_distance)
+                total += ELITE_ENGAGE_WEIGHT * (1.0 - encircle) * (r0 - r1) / ahead
             if target is not None:
                 d0 = math.hypot(target[0] - px, target[1] - py)
                 d1 = math.hypot(target[0] - qx, target[1] - qy)
@@ -303,6 +349,14 @@ class Steering:
                 e1 = abs(math.hypot(engage[0] - qx, engage[1] - qy) - engage_distance)
                 total += engage_weight * (e0 - e1) / ahead
         if dx or dy:
+            # A charging elite: step sideways out of its line rather than back.
+            for i, (ex, ey, size) in enumerate(objs.elites):
+                speed = self._approach(i)
+                if speed >= ELITE_CHARGE_SPEED:  # the faster, the more sideways
+                    d = math.hypot(px - ex, py - ey) or 1.0
+                    ux, uy = (px - ex) / d, (py - ey) / d
+                    total += (DODGE_WEIGHT * min(3.0, speed / ELITE_CHARGE_SPEED)
+                              * abs(dx * uy - dy * ux))
             # Escape routes: the more surrounded, the more a free gap is worth.
             s = _sector_of(dx, dy)
             gap = free[s] + 0.5 * (free[(s - 1) % SECTORS] + free[(s + 1) % SECTORS])
@@ -313,7 +367,7 @@ class Steering:
             total -= 0.3
             if any(math.hypot(ex - px, ey - py) < SAFE_DISTANCE * 1.5
                    for ex, ey, _ in objs.enemies) or any(
-                    math.hypot(ex - px, ey - py) < _elite_safe(size)
+                    math.hypot(ex - px, ey - py) < _elite_inner(size) + 40.0
                     for ex, ey, size in objs.elites):
                 total -= 1.0
         if name == self.previous and name != "stay":  # don't let idling become sticky
@@ -332,6 +386,7 @@ class Steering:
         free = [not o for o in occ]
         caution = 1.0 if health is None else 1.0 + 2.0 * max(0.0, 0.6 - health) / 0.6
         caution *= 1.0 + encircle
+        self._track_elites(objs, now)
         target = self._pick_target(objs)
         chest = self._pick_chest(objs, now)
         blocked = self.blocked(now)
@@ -344,8 +399,15 @@ class Steering:
         if foes and (health is None or health >= ENGAGE_MIN_HEALTH):
             ex, ey, _ = min(foes, key=lambda e: math.hypot(e[0] - px, e[1] - py))
             engage = (ex, ey)
+        # Keep the nearest elite/boss in its ring while healthy enough to fight.
+        ring = None
+        if objs.elites and (health is None or health >= ENGAGE_MIN_HEALTH):
+            i = min(range(len(objs.elites)),
+                    key=lambda k: math.hypot(objs.elites[k][0] - px, objs.elites[k][1] - py))
+            ex, ey, size = objs.elites[i]
+            ring = ((ex, ey), _elite_inner(size, self._approach(i)) + 25.0)
         scores = {name: self._score(name, objs, target, blocked, caution, engage,
-                                    encircle, free, now, chest)
+                                    encircle, free, now, chest, ring)
                   for name in DIRECTIONS}
         best = max(scores, key=scores.__getitem__)
         self.previous = best

@@ -126,13 +126,35 @@ def test_player_health_bar_is_not_an_elite(vision: Vision) -> None:
     assert vision.objects(img).elites == []
 
 
-def test_steering_keeps_away_from_elite_but_engages_normal_enemies() -> None:
+def test_steering_backs_off_from_an_elite_in_contact_range() -> None:
     px, py = PLAYER_POS
-    # An elite at 170 px to the right (outside the normal safe distance) and its sprite blob.
-    objs = Objects(enemies=[(px + 170, py, 900)], elites=[(px + 170, py, 1.0)])
+    objs = Objects(enemies=[(px + 100, py, 900)], elites=[(px + 100, py, 1.0)])
     decision = Steering().decide(objs, health=1.0)
     assert "left" in decision.direction
     assert decision.engage is None  # the elite's own sprite is not an engage target
+
+
+def test_steering_closes_in_on_a_distant_elite_when_healthy() -> None:
+    px, py = PLAYER_POS
+    objs = Objects(elites=[(px + 400, py, 1.0)])
+    assert "right" in Steering().decide(objs, health=1.0).direction
+
+
+def test_steering_does_not_close_in_on_an_elite_when_hurt() -> None:
+    px, py = PLAYER_POS
+    objs = Objects(elites=[(px + 400, py, 1.0)])
+    assert "right" not in Steering().decide(objs, health=0.2).direction
+
+
+def test_charging_elite_widens_the_ring_and_is_dodged_sideways() -> None:
+    px, py = PLAYER_POS
+    steering = Steering()
+    steering.decide(Objects(elites=[(px + 400, py, 1.0)]), now=10.0, health=1.0)
+    for k in range(1, 4):  # comes 60 px closer every 0.1 s = 600 px/s
+        decision = steering.decide(Objects(elites=[(px + 400 - 60 * k, py, 1.0)]),
+                                   now=10.0 + 0.1 * k, health=1.0)
+    assert steering.elite_approach[0] > 250
+    assert decision.direction in ("up", "down", "up-left", "down-left")
 
 
 def _skull(img: np.ndarray, x: int, y: int) -> None:
@@ -189,5 +211,5 @@ def test_boss_bar_is_found_and_marked_larger(vision: Vision) -> None:
 
 
 def test_steering_keeps_further_from_a_boss_than_from_an_elite() -> None:
-    from warhammer_survivors_bot.steering import _elite_safe
-    assert _elite_safe(2.3) > 1.4 * _elite_safe(1.0)
+    from warhammer_survivors_bot.steering import _elite_inner
+    assert _elite_inner(2.3) > 1.4 * _elite_inner(1.0)

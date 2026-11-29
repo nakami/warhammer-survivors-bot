@@ -36,6 +36,7 @@ PARAMETERS: dict[str, list[float]] = {
     "ESCAPE_WEIGHT": [2.5, 4.0, 6.0],
     "XP_SAFETY": [75.0, 95.0, 130.0],
     "CHEST_WEIGHT": [0.0, 2.0, 4.0],  # 0 = ignore chests
+    "ELITE_MARGIN": [30.0, 50.0, 90.0],  # ring around elites/bosses
 }
 # The hand-tuned values, captured once at import (before any variant is applied).
 DEFAULTS: dict[str, float] = {p: getattr(steering, p) for p in PARAMETERS}
