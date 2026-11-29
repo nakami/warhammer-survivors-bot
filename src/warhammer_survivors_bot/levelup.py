@@ -36,9 +36,12 @@ class Card:
     index: int
     is_new: bool
     is_weapon: bool
+    is_main: bool = False  # the starting weapon (same icon as the first weapon slot)
 
     @property
     def kind(self) -> str:
+        if self.is_main:
+            return "upgrade main weapon"
         return f"{'new' if self.is_new else 'upgrade'} {'weapon' if self.is_weapon else 'passive'}"
 
 
@@ -67,6 +70,8 @@ def read(img: np.ndarray, universe: str = WH40K) -> LevelUp:
     title = cv2.inRange(hsv, *_TITLE[universe])
     banner = cv2.inRange(hsv, *_NEW[universe])
     cards = []
+    slot = img[226:256, 582:612]  # first weapon slot: the character's starting weapon
+    main = _icon_feature(slot) if gray[226:256, 582:612].std() > 15 else None
     for i, (cx, _) in enumerate(CARD_CENTERS):
         # A card is present if its title row has coloured text.
         if title[375:405, cx - 160:cx + 160].mean() < 0.01 * 255:
@@ -75,7 +80,8 @@ def read(img: np.ndarray, universe: str = WH40K) -> LevelUp:
         # squares at the same spot, which fills far less of the area.
         is_new = banner[795:818, cx - 55:cx + 55].mean() > 0.55 * 255
         is_weapon = gray[742:778, cx - 90:cx + 90].std() > 20
-        cards.append(Card(i, bool(is_new), bool(is_weapon)))
+        is_main = bool(main is not None and _icon_match(main, img, cx) >= MAIN_MATCH)
+        cards.append(Card(i, bool(is_new), bool(is_weapon or is_main), is_main))
     return LevelUp(cards, int(_occupied(gray, _WEAPON_SLOTS)),
                    int(_occupied(gray, _PASSIVE_SLOTS)))
 
@@ -93,7 +99,27 @@ def highlighted(img: np.ndarray, universe: str = WH40K) -> int | None:
     return best
 
 
+# The starting weapons played so far (Shield of Faith, Nebulous Sea-Fog) are auras
+# that grow with their level: upgrading them comes first. Recognised by comparing
+# a card's icon with the first weapon slot (colour, 12x12); on 4,800 recorded cards
+# matches scored 0.75-0.85 and everything else below 0.70.
+MAIN_MATCH = 0.72
+
+
+def _icon_feature(icon: np.ndarray) -> np.ndarray:
+    t = cv2.resize(icon, (12, 12), interpolation=cv2.INTER_AREA).astype(np.float32).ravel()
+    t -= t.mean()
+    return t / (np.linalg.norm(t) + 1e-6)
+
+
+def _icon_match(main: np.ndarray, img: np.ndarray, cx: int) -> float:
+    box = img[432:512, cx - 40:cx + 40]
+    return max(float(main @ _icon_feature(box[m:80 - m, m:80 - m])) for m in (8, 11, 14, 17, 20))
+
+
 def score(card: Card, state: LevelUp) -> float:
+    if card.is_main:
+        return 5.0
     if card.is_weapon and not card.is_new:
         return 4.0
     if card.is_weapon and state.weapons < WEAPON_BUDGET:
