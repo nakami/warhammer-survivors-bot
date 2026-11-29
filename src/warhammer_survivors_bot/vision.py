@@ -115,7 +115,9 @@ BASTION = MapProfile("Imperial Bastion", enemy=(ENEMY_HSV,), ground=(GROUND_HSV,
 # the grass); the dark purple trees are obstacles, not enemies.
 SKRAPPA_SPILL = MapProfile(
     "Skrappa Spill",
-    enemy=(((12, 140, 140), (30, 255, 255)),),
+    # Yellow-orange shields, and the dark rust-red shields of the red-robed goblins
+    # (hue 0-12 only: the red mushrooms are pinkish, hue ~174).
+    enemy=(((12, 140, 140), (30, 255, 255)), ((0, 165, 30), (12, 255, 130))),
     # Grass, and grass tinted teal inside Lorai's aura.
     ground=(((35, 20, 40), (70, 80, 95)), ((66, 25, 60), (95, 95, 160))),
     wall=(((118, 25, 8), (158, 90, 55)),),
