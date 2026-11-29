@@ -40,3 +40,9 @@ def test_nearby_elite_raises_risk() -> None:
     px, py = PLAYER_POS
     calm = risk.assess(Objects(), 0.0, 1.0)
     assert risk.assess(Objects(elites=[(px + 100, py, 1.0)]), 0.0, 1.0) >= calm + 0.35
+
+
+def test_low_health_alone_is_no_risk() -> None:
+    px, py = PLAYER_POS
+    objs = Objects(enemies=[(px + 400, py, 400)])  # nobody near
+    assert risk.mood(risk.assess(objs, 1 / 16, 0.15))[1] == "relaxed"

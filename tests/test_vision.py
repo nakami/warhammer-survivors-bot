@@ -213,3 +213,15 @@ def test_boss_bar_is_found_and_marked_larger(vision: Vision) -> None:
 def test_steering_keeps_further_from_a_boss_than_from_an_elite() -> None:
     from warhammer_survivors_bot.steering import _elite_inner
     assert _elite_inner(2.3) > 1.4 * _elite_inner(1.0)
+
+
+def test_own_gun_is_not_an_enemy(vision: Vision) -> None:
+    img = np.full((1080, 1920, 3), (60, 110, 160), np.uint8)
+    px, py = PLAYER_POS
+    hsv_gun = np.uint8([[[135, 120, 140]]])  # blue-violet, inside the enemy range
+    gun = cv2.cvtColor(hsv_gun, cv2.COLOR_HSV2BGR)[0, 0]
+    for side in (-1, 1):
+        img[py - 45:py - 22, px + side * 50 - 22:px + side * 50 + 22] = gun
+    assert vision.objects(img).enemies == []
+    img[py - 20:py + 20, px + 150:px + 190] = gun  # a real enemy further out
+    assert len(vision.objects(img).enemies) == 1

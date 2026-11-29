@@ -386,7 +386,7 @@ class Bot:
                 hp = vision.health(img)
                 decision = steering.decide(objs, now, hp)
                 ctl.move(decision.direction)
-                risk_level = 0.85 * risk_level + 0.15 * risk.assess(
+                risk_level = 0.7 * risk_level + 0.3 * risk.assess(
                     objs, decision.encirclement, hp)
                 mood = risk.mood(risk_level)
                 if (s.learning_mode or s.record_test_data) and now - last_box > 0.5:

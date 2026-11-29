@@ -4,8 +4,8 @@ Inputs come from what the bot already sees each frame:
 - contact: how close the nearest enemy is, relative to the measured contact
   distance (~80 px; nothing at >= 1.6 x SAFE_DISTANCE),
 - encirclement: share of directions around the player blocked by enemies,
-- health: low health raises the risk,
-- crowd: many enemies close by.
+- elites/bosses: how close the nearest one is (they hit hard on contact),
+- health: low health amplifies a threat (but is no threat by itself).
 """
 
 from __future__ import annotations
@@ -27,6 +27,15 @@ GAME_OVER = ("\U0001F480", "game over")   # skull
 IDLE = ("\U0001F4A4", "not in a run")     # zzz
 
 
+def features(nearest: float, encirclement: float, enemies: int,
+             nearest_elite: float) -> list[float]:
+    """Inputs of the fitted risk model (see scripts/fit_risk.py); distances in px."""
+    close = min(1.5, max(0.0, (200.0 - nearest) / 120.0))
+    elite = min(1.5, max(0.0, (250.0 - nearest_elite) / 160.0))
+    return [close, close * close, encirclement, close * encirclement,
+            math.log1p(enemies) / 5.0, elite]
+
+
 def assess(objs: Objects, encirclement: float, health: float | None) -> float:
     """Risk level 0 (nothing around) .. 1 (about to be overrun)."""
     px, py = PLAYER_POS
@@ -34,17 +43,18 @@ def assess(objs: Objects, encirclement: float, health: float | None) -> float:
                   default=math.inf)
     far = SAFE_DISTANCE * 1.6
     contact = min(1.0, max(0.0, (far - nearest) / (far - CONTACT_DISTANCE)))
-    close = sum(1 for ex, ey, _ in objs.enemies if math.hypot(ex - px, ey - py) < 300)
-    crowd = min(1.0, close / 25.0)
     hurt = 0.0 if health is None else min(1.0, max(0.0, (0.7 - health) / 0.6))
     # Distance to the nearest elite/boss in units of an elite's size: contact
     # damage starts below ~90 px, so 1 at 90 px, 0 beyond 300 px.
     elite = min((math.hypot(ex - px, ey - py) / size for ex, ey, size in objs.elites),
                 default=math.inf)
     elite_close = min(1.0, max(0.0, (300.0 - elite) / 210.0))
-    # Being surrounded *and* in contact is what kills; each factor alone less so.
-    risk = (0.30 * contact + 0.30 * encirclement + 0.25 * hurt + 0.15 * crowd
-            + 0.25 * contact * encirclement + 0.40 * elite_close)
+    # Independent threats combine like probabilities: any one can be dangerous,
+    # several together more so, but none of the milder ones saturates alone.
+    threat = 1.0 - ((1.0 - 0.75 * contact) * (1.0 - 0.6 * encirclement)
+                    * (1.0 - 0.8 * elite_close))
+    # Low health makes a threat worse; on its own (nobody near) it is no risk.
+    risk = threat * (0.9 + 0.4 * hurt)
     return min(1.0, risk)
 
 

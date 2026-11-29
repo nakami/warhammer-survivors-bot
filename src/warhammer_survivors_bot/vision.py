@@ -83,6 +83,7 @@ _IGNORE = [
     (100, 50, 400, 160),    # weapon slots
     (1720, 140, 1830, 245),  # pause button
     (915, 440, 1005, 570),  # the player sprite and health bar
+    (875, 450, 1045, 500),  # the player's gun (left or right, blue-violet like enemies)
 ]
 
 
