@@ -52,6 +52,9 @@ class GameOverlay:
     def __init__(self, root: tk.Tk) -> None:
         self.top = tk.Toplevel(root)
         self.top.overrideredirect(True)
+        # Its own title: tools looking for the control window by title must not
+        # find (and close) the overlay instead.
+        self.top.title("Warhammer Survivors Bot overlay")
         self.top.configure(bg=KEY)
         self.top.attributes("-transparentcolor", KEY)
         self.canvas = tk.Canvas(self.top, bg=KEY, highlightthickness=0)
