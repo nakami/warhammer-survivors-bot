@@ -233,3 +233,18 @@ def test_decision_explains_itself() -> None:
     assert Steering().decide(Objects(enemies=[(px + 60, py, 800)])).plan == "avoid enemies"
     assert Steering().decide(Objects(elites=[(px + 400, py, 1.0)]),
                              health=1.0).plan == "close in on elite"
+
+
+def test_skrappa_spill_profile_sees_shields_and_skulls_on_grass(vision: Vision) -> None:
+    from warhammer_survivors_bot.vision import BASTION, SKRAPPA_SPILL
+    grass = cv2.cvtColor(np.full((1080, 1920, 3), (50, 40, 65), np.uint8), cv2.COLOR_HSV2BGR)
+    img = np.ascontiguousarray(np.broadcast_to(grass[0, 0], (1080, 1920, 3)))
+    shield = cv2.cvtColor(np.uint8([[[20, 220, 220]]]), cv2.COLOR_HSV2BGR)[0, 0]
+    cv2.circle(img, (1300, 500), 13, tuple(int(c) for c in shield), -1)   # a goblin's shield
+    _skull(img, 700, 300)                                                  # grey XP skull
+    try:
+        vision.profile = SKRAPPA_SPILL
+        objs = vision.objects(img)
+        assert len(objs.enemies) == 1 and len(objs.xp) == 1
+    finally:
+        vision.profile = BASTION

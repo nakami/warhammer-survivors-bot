@@ -21,7 +21,7 @@ from warhammer_survivors_bot.controls import Controller, KeyboardMouse
 from warhammer_survivors_bot.settings import LABELS, WH40K, Settings
 from warhammer_survivors_bot.steering import DIRECTIONS, Steering
 from warhammer_survivors_bot.vision import (PLAYER_POS, UNIVERSE_CARDS, UNIVERSE_ROWS, Screen,
-                                           Vision, selected_universe)
+                                           Vision, profile_for, selected_universe)
 
 # Screens passed with one action on the way to a new run: (controls method, log message).
 _MENU_ACTIONS: dict[Screen, tuple[str, str]] = {
@@ -324,6 +324,8 @@ class Bot:
                 if screen == Screen.IN_RUN and run_started is None:
                     run_started = now
                     steering.reset()  # new run: forget remembered walls etc.
+                    vision.profile = profile_for(self.mission or s.mission)
+                    self._log(f"Vision: colour profile {vision.profile.name}.")
                     self._record = RunRecord(source=self.source, fresh=seen_menu,
                                              character=self.character,
                                              mission=self.mission)

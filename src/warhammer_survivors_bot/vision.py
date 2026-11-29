@@ -91,6 +91,49 @@ _IGNORE = [
 ]
 
 
+Range = tuple[tuple[int, int, int], tuple[int, int, int]]
+
+
+@dataclass(frozen=True)
+class MapProfile:
+    """Colours of one map: what enemies, walkable ground and walls look like."""
+    name: str
+    enemy: tuple[Range, ...]
+    ground: tuple[Range, ...]          # pickups only count on this (not on walls)
+    wall: tuple[Range, ...]
+    self_box: tuple[int, int, int, int] = (915, 440, 1005, 570)  # player sprite
+    xp_grey: Range = XP_GREY_HSV       # grey skulls
+    xp_min_area: int = 25              # px; skull-sized blobs only
+    xp_max_aspect: float = 99.0        # skulls are round; weapons and rings are thin
+
+
+# Imperial Bastion: purple Tyranids on orange-brown ground and pink creep.
+BASTION = MapProfile("Imperial Bastion", enemy=(ENEMY_HSV,), ground=(GROUND_HSV, CREEP_HSV),
+                     wall=(WALL_HSV,))
+# Skrappa Spill (Age of Sigmar): goblins on dark green grass. Their round
+# yellow-orange shields are the clearest feature (bodies are nearly as dark as
+# the grass); the dark purple trees are obstacles, not enemies.
+SKRAPPA_SPILL = MapProfile(
+    "Skrappa Spill",
+    enemy=(((12, 140, 140), (30, 255, 255)),),
+    # Grass, and grass tinted teal inside Lorai's aura.
+    ground=(((35, 20, 40), (70, 80, 95)), ((66, 25, 60), (95, 95, 160))),
+    wall=(((118, 25, 8), (158, 90, 55)),),
+    self_box=(905, 390, 1015, 570),  # Lorai's golden staff reaches above her head
+    # Skulls here: ~200-260 px, round, very grey (saturation ~11); the goblins'
+    # sickles and the aura ring are thin and slightly tinted.
+    xp_grey=((0, 0, 70), (180, 20, 150)),
+    xp_min_area=80,
+    xp_max_aspect=1.6,
+)
+PROFILES = {p.name: p for p in (BASTION, SKRAPPA_SPILL)}
+
+
+def profile_for(mission: str | None) -> MapProfile:
+    """Colour profile of a map; Imperial Bastion's for maps not calibrated yet."""
+    return PROFILES.get(mission or "", BASTION)
+
+
 def _load_templates() -> dict[Screen, np.ndarray]:
     root = resources.files("warhammer_survivors_bot") / "templates"
     out = {}
@@ -168,6 +211,7 @@ class Vision:
         self.templates = _load_templates()
         self.variants = _load_variants(self.templates)
         self.universe: str | None = None  # from the UI theme of the last recognised screen
+        self.profile = BASTION             # colours of the map being played
         self._kernel = np.ones((3, 3), np.uint8)
 
     def screen(self, img: np.ndarray) -> tuple[Screen, float]:
@@ -200,9 +244,11 @@ class Vision:
             return Screen.LOADING, 1.0
         return Screen.UNKNOWN, 0.0
 
-    def _mask(self, hsv: np.ndarray, rng: tuple[tuple[int, ...], tuple[int, ...]]) -> np.ndarray:
-        mask = cv2.inRange(hsv, rng[0], rng[1])
-        for x0, y0, x1, y1 in _IGNORE:
+    def _mask(self, hsv: np.ndarray, *ranges: Range) -> np.ndarray:
+        mask = cv2.inRange(hsv, ranges[0][0], ranges[0][1])
+        for lo, hi in ranges[1:]:
+            mask |= cv2.inRange(hsv, lo, hi)
+        for x0, y0, x1, y1 in (*_IGNORE, self.profile.self_box):
             mask[y0:y1, x0:x1] = 0
         return mask
 
@@ -210,7 +256,7 @@ class Vision:
         hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
         out = Objects()
 
-        enemy = self._mask(hsv, ENEMY_HSV)
+        enemy = self._mask(hsv, *self.profile.enemy)
         enemy = cv2.morphologyEx(enemy, cv2.MORPH_OPEN, self._kernel)  # drop thin lines
         enemy = cv2.dilate(enemy, self._kernel, iterations=2)
         n, _, stats, cents = cv2.connectedComponentsWithStats(enemy)
@@ -219,16 +265,19 @@ class Vision:
             if area >= 120:
                 out.enemies.append((int(cents[i][0]), int(cents[i][1]), area))
 
-        ground = cv2.inRange(hsv, GROUND_HSV[0], GROUND_HSV[1]) | cv2.inRange(
-            hsv, CREEP_HSV[0], CREEP_HSV[1])
-        grey = self._mask(hsv, XP_GREY_HSV)
+        ground = cv2.inRange(hsv, *self.profile.ground[0])
+        for lo, hi in self.profile.ground[1:]:
+            ground |= cv2.inRange(hsv, lo, hi)
+        grey = self._mask(hsv, self.profile.xp_grey)
         xp = self._mask(hsv, XP_BLUE_HSV) | grey
         xp = cv2.morphologyEx(xp, cv2.MORPH_OPEN, self._kernel)
         n, _, stats, cents = cv2.connectedComponentsWithStats(xp)
         for i in range(1, n):
             area = stats[i, cv2.CC_STAT_AREA]
             w, h = stats[i, cv2.CC_STAT_WIDTH], stats[i, cv2.CC_STAT_HEIGHT]
-            if not (25 <= area <= 600 and w <= 40 and h <= 40):  # skull-sized blobs only
+            if not (self.profile.xp_min_area <= area <= 600 and w <= 40 and h <= 40):
+                continue  # skull-sized blobs only
+            if max(w, h) > self.profile.xp_max_aspect * max(1, min(w, h)):
                 continue
             # Real pickups lie on open ground; rivets/metal on walls and bunkers do not.
             x0, y0 = stats[i, cv2.CC_STAT_LEFT], stats[i, cv2.CC_STAT_TOP]
@@ -311,7 +360,9 @@ class Vision:
         """
         k = OBSTACLE_SCALE
         small = cv2.resize(hsv, None, fx=1 / k, fy=1 / k, interpolation=cv2.INTER_NEAREST)
-        mask = cv2.inRange(small, WALL_HSV[0], WALL_HSV[1])
+        mask = cv2.inRange(small, *self.profile.wall[0])
+        for lo, hi in self.profile.wall[1:]:
+            mask |= cv2.inRange(small, lo, hi)
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
         # Keep only large regions: walls/buildings, not skulls, sprites or sparks.
         n, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
