@@ -209,6 +209,12 @@ class FocusHack:
             if hwnd:
                 _tell_real_focus(hwnd)
 
+    def _on_message(self, message: dict, _data) -> None:
+        if message.get("type") == "send":
+            self._log(f"Focus hook: {message.get('payload')}")
+        elif message.get("type") == "error":
+            self._log(f"Focus hook error: {message.get('description')}")
+
 
 def _tell_real_focus(hwnd: int) -> None:
     """After unhooking, the game still believes it is focused: it was only ever
@@ -224,9 +230,3 @@ def _tell_real_focus(hwnd: int) -> None:
     user32.PostMessageW(hwnd, wm_activate, 0, 0)       # WA_INACTIVE
     user32.PostMessageW(hwnd, wm_activateapp, 0, 0)    # another application is active
     user32.PostMessageW(hwnd, wm_killfocus, 0, 0)
-
-    def _on_message(self, message: dict, _data) -> None:
-        if message.get("type") == "send":
-            self._log(f"Focus hook: {message.get('payload')}")
-        elif message.get("type") == "error":
-            self._log(f"Focus hook error: {message.get('description')}")
