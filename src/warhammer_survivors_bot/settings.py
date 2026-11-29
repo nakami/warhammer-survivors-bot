@@ -26,6 +26,7 @@ class Settings:
     record_test_data: bool = False  # telemetry CSV + raw frames for tuning
     learning_mode: bool = False    # vary steering per run and learn from the outcomes
     show_overlay: bool = True      # draw detections and plans over the game window
+    stay_on_top: bool = False      # keep the control window above all other windows
     universe: str = WH40K          # game mode to play (chosen at the universe screen)
     character: str = KEEP_CHARACTER  # character to play, or keep the game's selection
     mission: str = "Imperial Bastion"  # map; the game preselects newly unlocked ones
@@ -56,4 +57,5 @@ LABELS: dict[str, str] = {
     "record_test_data": "Record test data: telemetry + frames (applies on Start)",
     "learning_mode": "Learning mode: try steering variants, learn from results",
     "show_overlay": "Show what the bot sees and plans on the game (overlay)",
+    "stay_on_top": "Keep this window on top of other windows",
 }

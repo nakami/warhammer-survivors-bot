@@ -45,10 +45,10 @@ class App:
         self.root = root
         root.title(_TITLE)
         root.geometry(self._initial_geometry())
-        root.attributes("-topmost", True)  # stay visible above the game window
 
         self._events: queue.Queue[tuple[str, object]] = queue.Queue()
         self.settings = Settings.load()
+        root.attributes("-topmost", self.settings.stay_on_top)
         self.bot = Bot(log=lambda m: self._events.put(("log", m)),
                        status=lambda s: self._events.put(("status", s)),
                        settings=self.settings, source="control window")
@@ -357,6 +357,8 @@ class App:
     def _toggle(self, name: str) -> None:
         value = self._feature_vars[name].get()
         setattr(self.settings, name, value)
+        if name == "stay_on_top":
+            self.root.attributes("-topmost", value)
         self.settings.save()
         self._append(f"{LABELS[name]}: {'on' if value else 'off'}")
 
