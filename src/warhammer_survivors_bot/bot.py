@@ -243,6 +243,7 @@ class Bot:
         last_status: dict = {}
         risk_level = 0.0
         mood = risk.IDLE
+        risk_meter = risk.RiskMeter()
         history = RunHistory()
         self._record: RunRecord | None = None   # summary of the current/last run
         last_frame_t = time.monotonic()
@@ -336,6 +337,7 @@ class Bot:
                 if screen == Screen.IN_RUN and run_started is None:
                     run_started = now
                     steering.reset()  # new run: forget remembered walls etc.
+                    risk_meter.reset()
                     vision.profile = profile_for(self.mission or s.mission)
                     steering.corridor = vision.profile.corridor
                     self._log(f"Vision: colour profile {vision.profile.name}.")
@@ -434,8 +436,7 @@ class Bot:
                 hp = vision.health(img)
                 decision = steering.decide(objs, now, hp)
                 ctl.move(decision.direction)
-                risk_level = 0.7 * risk_level + 0.3 * risk.assess(
-                    objs, decision.encirclement, hp)
+                risk_level = risk_meter.update(now, objs, decision.encirclement, hp)
                 mood = risk.mood(risk_level)
                 px_, py_ = PLAYER_POS
                 self.view = {  # replaced as a whole: safe to read from the UI thread

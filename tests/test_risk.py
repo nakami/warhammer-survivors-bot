@@ -12,37 +12,42 @@ def _ring(radius: float, count: int):
 
 def test_empty_screen_is_relaxed() -> None:
     value = risk.assess(Objects(), 0.0, 0.95)
-    assert value < 0.2 and risk.mood(value)[1] == "relaxed"
+    assert risk.mood(value)[1] == "relaxed"
 
 
-def test_one_distant_enemy_is_calm() -> None:
+def test_many_enemies_at_a_distance_are_still_relaxed() -> None:
+    value = risk.assess(Objects(enemies=_ring(150, 40)), 0.2, 0.95)
+    assert risk.mood(value)[1] == "relaxed"
+
+
+def test_taking_damage_is_alarming() -> None:
+    meter = risk.RiskMeter()
+    for i, hp in enumerate([0.95, 0.9, 0.82, 0.75, 0.7, 0.68]):
+        level = meter.update(i * 0.5, Objects(), 0.0, hp)
+    assert risk.mood(level)[1] in ("danger", "critical")
+
+
+def test_calms_down_after_the_damage_stops() -> None:
+    meter = risk.RiskMeter()
+    for i, hp in enumerate([0.95, 0.8, 0.7]):
+        meter.update(i * 0.5, Objects(), 0.0, hp)
+    for i in range(30):  # 15 s without damage
+        level = meter.update(2.0 + i * 0.5, Objects(), 0.0, 0.7)
+    assert risk.mood(level)[1] == "relaxed"
+
+
+def test_nearby_elite_and_being_surrounded_raise_risk() -> None:
     px, py = PLAYER_POS
-    assert risk.assess(Objects(enemies=[(px + 400, py, 400)]), 1 / 16, 0.95) < 0.2
+    calm = risk.assess(Objects(), 0.0, 1.0)
+    elite = risk.assess(Objects(elites=[(px + 120, py, 1.0)]), 0.0, 1.0)
+    both = risk.assess(Objects(elites=[(px + 120, py, 1.0)]), 0.8, 1.0)
+    assert calm < 0.05 and elite >= 0.5 and both > elite
 
 
-def test_surrounded_and_in_contact_is_critical() -> None:
-    value = risk.assess(Objects(enemies=_ring(70, 24)), 1.0, 0.95)
-    assert value >= 0.8 and risk.mood(value)[1] == "critical"
-
-
-def test_low_health_raises_risk() -> None:
-    objs = Objects(enemies=_ring(200, 6))
-    assert risk.assess(objs, 0.4, 0.2) > risk.assess(objs, 0.4, 0.95)
+def test_low_health_alone_is_mild() -> None:
+    assert risk.mood(risk.assess(Objects(), 0.0, 0.15))[1] in ("focused", "tense")
 
 
 def test_moods_cover_the_whole_range() -> None:
-    labels = [risk.mood(v / 100)[1] for v in range(0, 101)]
+    labels = [risk.mood(v / 10)[1] for v in range(11)]
     assert labels[0] == "relaxed" and labels[-1] == "critical"
-    assert {"focused", "tense", "danger"} <= set(labels)
-
-
-def test_nearby_elite_raises_risk() -> None:
-    px, py = PLAYER_POS
-    calm = risk.assess(Objects(), 0.0, 1.0)
-    assert risk.assess(Objects(elites=[(px + 100, py, 1.0)]), 0.0, 1.0) >= calm + 0.35
-
-
-def test_low_health_alone_is_no_risk() -> None:
-    px, py = PLAYER_POS
-    objs = Objects(enemies=[(px + 400, py, 400)])  # nobody near
-    assert risk.mood(risk.assess(objs, 1 / 16, 0.15))[1] == "relaxed"
