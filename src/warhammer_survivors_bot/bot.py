@@ -220,6 +220,7 @@ class Bot:
             return
         self._select_controls()
         ctl = self.controls
+        ctl_needs_focus = ctl.needs_focus
         vision = Vision()
         steering = Steering()
         capturer = Capturer()
@@ -237,6 +238,7 @@ class Bot:
         last_overlay = 0.0
         last_levelup: levelup.LevelUp | None = None
         last_beat = 0.0
+        last_front = _user32.GetForegroundWindow()  # to notice the game coming to the front
         last_record = 0.0
         last_status: dict = {}
         risk_level = 0.0
@@ -276,6 +278,15 @@ class Bot:
             if time.monotonic() - last_beat > 0.5:
                 runstate.heartbeat(self.source, started_wall, beat_state, last_status)
                 last_beat = time.monotonic()
+                # Nothing of ours should bring the game to the front in background
+                # mode; log it when it happens, with what was in front before.
+                front = _user32.GetForegroundWindow()
+                game = window.find_window()
+                if front != last_front and game and front == game and not ctl_needs_focus:
+                    title = window._title(last_front) if last_front else "nothing"
+                    self._log(f"NOTE: the game window came to the front (before: "
+                              f"{title[:40]!r}, screen: {beat_state}).")
+                last_front = front
                 if runstate.stop_requested():
                     self._log("Stop requested from the control window.")
                     break

@@ -31,6 +31,7 @@ _user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int,
                                  ctypes.c_int, ctypes.c_int, ctypes.c_uint]
 
 GWL_EXSTYLE = -20
+SW_SHOWNOACTIVATE = 4
 GW_HWNDPREV = 3                  # the window directly above in the z-order
 HWND_TOP = 0
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x0001, 0x0002, 0x0010
@@ -56,6 +57,7 @@ class GameOverlay:
         self.canvas.pack(fill="both", expand=True)
         self.top.withdraw()
         self._styled = False
+        self._shown = False   # mapped once, then kept mapped (see hide())
         self._owner: int | None = None
         self._geometry = ""
         # Recent decisions, to show a calm arrow and label (display only).
@@ -84,8 +86,11 @@ class GameOverlay:
                                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
 
     def hide(self) -> None:
-        if self.top.state() != "withdrawn":
-            self.top.withdraw()
+        """Only clear the drawing. Hiding and showing the window again would
+        activate it, and activating a window owned by the game brings the game
+        to the front (it "grabbed focus" after every level-up)."""
+        if self._shown:
+            self.canvas.delete("all")
 
     def show(self, view: dict | None) -> None:
         """Draw ``view`` (from Bot.view) over the game, or hide when there is none."""
@@ -98,9 +103,10 @@ class GameOverlay:
         if geometry != self._geometry:
             self.top.geometry(geometry)
             self._geometry = geometry
-        if self.top.state() == "withdrawn":
-            self.top.deiconify()
-        self._attach(game)
+        self._attach(game)  # styles (never activate) before the window is first shown
+        if not self._shown:
+            _user32.ShowWindow(self._hwnd(), SW_SHOWNOACTIVATE)
+            self._shown = True
         if id(view) != self._last_view_id:  # a new frame from the bot
             self._last_view_id = id(view)
             self._recent.append((time.monotonic(), view.get("direction", "stay"),
