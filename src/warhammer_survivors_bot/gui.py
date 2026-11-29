@@ -119,7 +119,18 @@ class App:
         self._mood_text = tk.StringVar(value=risk.IDLE[1])
         ttk.Label(right, textvariable=self._mood_text,
                   font=("Segoe UI", 12, "bold")).pack(anchor="w")
-        self._risk_bar = ttk.Progressbar(right, maximum=100, value=0, length=360)
+        # The risk percentage is drawn on the bar itself (a label element in its
+        # layout), so the mood text above does not jump around.
+        style = ttk.Style(root)
+        style.layout("Risk.Horizontal.TProgressbar", [
+            ("Horizontal.Progressbar.trough", {"sticky": "nswe", "children": [
+                ("Horizontal.Progressbar.pbar", {"side": "left", "sticky": "ns"})]}),
+            ("Horizontal.Progressbar.label", {"sticky": ""}),
+        ])
+        style.configure("Risk.Horizontal.TProgressbar", text="", font=("Segoe UI", 9, "bold"))
+        self._style = style
+        self._risk_bar = ttk.Progressbar(right, maximum=100, value=0, length=360,
+                                         style="Risk.Horizontal.TProgressbar")
         self._risk_bar.pack(anchor="w", fill="x", pady=(2, 0))
 
         # Tabs: live view, run history, log.
@@ -451,6 +462,11 @@ class App:
             self.settings.show_overlay = False
         self.root.after(33, self._draw_overlay)  # ~30 fps; boxes are extrapolated
 
+    def _set_risk(self, value: int | None) -> None:
+        self._risk_bar.configure(value=value or 0)
+        self._style.configure("Risk.Horizontal.TProgressbar",
+                              text="" if value is None else f"risk {value} %")
+
     def _poll(self) -> None:
         latest_status = None
         try:
@@ -481,13 +497,12 @@ class App:
                     self._vars[key].set("-" if value is None else str(value))
             if "mood" in latest_status:
                 self._mood_emoji.configure(text=latest_status["mood"])
-                self._mood_text.set(f"{latest_status['mood_label']}  "
-                                    f"(risk {latest_status['risk']}%)")
-                self._risk_bar.configure(value=latest_status["risk"])
+                self._mood_text.set(latest_status["mood_label"])
+                self._set_risk(latest_status["risk"])
             elif latest_status.get("state") == "stopped":
                 self._mood_emoji.configure(text=risk.IDLE[0])
                 self._mood_text.set(risk.IDLE[1])
-                self._risk_bar.configure(value=0)
+                self._set_risk(None)
         self._update_banner()
         if not self.bot.running:
             # Never start a second bot while a test run controls the game.
