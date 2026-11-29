@@ -159,3 +159,8 @@ Results are only comparable within one baseline.
   statistics were restarted. 7 runs: 5 of them lasted 13.5-16.8 min.
 - **Baseline 2** (from 2026-11-29 ~21:20): Strength switched to active and
   maxed by the player; boss detection. Learning statistics restarted again.
+  1 run: 16.4 min, level 26.
+- **Baseline 3** (from 2026-11-29 ~21:35): the character's own gun is no
+  longer seen as an enemy (it distorted steering and risk until now), elites
+  and bosses are kept in a ring instead of fled from, revised risk display.
+  Learning statistics restarted again.
