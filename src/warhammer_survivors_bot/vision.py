@@ -104,6 +104,9 @@ FOLLOWER_SECONDS = 4.0    # this long next to the player without a break
 FOLLOWER_STEP = 70.0      # px a tracked blob may move between frames
 FOLLOWER_SIZE = 60.0      # px around a follower's blob that belong to it
 FOLLOWER_APPROACH = 50.0  # px closer than when first seen: an approaching enemy
+FOLLOWER_SEARCH = 300     # px around the player searched for known followers
+FOLLOWER_MATCH = 0.5      # follower-free frames score <= 0.44, followers 0.5-1.0
+FOLLOWER_HOLD = 1.0       # s a follower's last position is kept when not matched
 
 
 @dataclass(frozen=True)
@@ -158,6 +161,19 @@ PROFILES = {p.name: p for p in (BASTION, SKRAPPA_SPILL)}
 def profile_for(mission: str | None) -> MapProfile:
     """Colour profile of a map; Imperial Bastion's for maps not calibrated yet."""
     return PROFILES.get(mission or "", BASTION)
+
+
+def _load_followers() -> list[np.ndarray]:
+    """Known followers' looks (head and torso crops), each also mirrored."""
+    root = resources.files("warhammer_survivors_bot") / "templates" / "followers"
+    out = []
+    if root.is_dir():
+        for item in sorted(root.iterdir(), key=lambda i: i.name):
+            if item.name.endswith(".png"):
+                img = cv2.imdecode(np.frombuffer(item.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
+                img = cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+                out += [img, cv2.flip(img, 1)]  # matched at half resolution (speed)
+    return out
 
 
 def _load_templates() -> dict[Screen, np.ndarray]:
@@ -242,6 +258,9 @@ class Vision:
         # die in the aura or close in; followers stick around at their distance.
         # Tracks: [x, y, first seen, last seen, distance when first seen]
         self._near_tracks: list[list[float]] = []
+        self._follower_templates = _load_followers()
+        self._follower_box: tuple[int, int, int, int] | None = None
+        self._follower_seen = 0.0
         self._kernel = np.ones((3, 3), np.uint8)
 
     def screen(self, img: np.ndarray) -> tuple[Screen, float]:
@@ -290,7 +309,7 @@ class Vision:
         enemy = cv2.morphologyEx(enemy, cv2.MORPH_OPEN, self._kernel)  # drop thin lines
         enemy = cv2.dilate(enemy, self._kernel, iterations=2)
         n, _, stats, cents = cv2.connectedComponentsWithStats(enemy)
-        friends = self._friends(hsv)
+        friends = self._friends(hsv) + self._followers_by_look(img)
         for i in range(1, n):
             area = int(stats[i, cv2.CC_STAT_AREA])
             x, y = int(cents[i][0]), int(cents[i][1])
@@ -333,6 +352,31 @@ class Vision:
 
     def reset_tracks(self) -> None:
         self._near_tracks = []
+        self._follower_box = None
+
+    def _followers_by_look(self, img: np.ndarray) -> list[tuple[int, int, int, int]]:
+        """Followers with a known look (templates/followers/*.png, both facings),
+        searched near the player; the last position is kept ~1 s when missed."""
+        now = time.monotonic()
+        if self._follower_templates:
+            px, py = PLAYER_POS
+            x0, y0 = px - FOLLOWER_SEARCH, py - FOLLOWER_SEARCH
+            region = img[y0:py + FOLLOWER_SEARCH, x0:px + FOLLOWER_SEARCH]
+            region = cv2.resize(region, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+            best, where, size = 0.0, None, (0, 0)
+            for tpl in self._follower_templates:
+                score_map = cv2.matchTemplate(region, tpl, cv2.TM_CCOEFF_NORMED)
+                _, score, _, loc = cv2.minMaxLoc(score_map)
+                if score > best:
+                    best, where, size = score, loc, (2 * tpl.shape[1], 2 * tpl.shape[0])
+            if best >= FOLLOWER_MATCH and where is not None:
+                x, y = 2 * where[0] + x0, 2 * where[1] + y0  # half-resolution search
+                # The template covers head and torso: widen to the whole sprite.
+                self._follower_box = (x - 40, y - 20, x + size[0] + 40, y + size[1] + 50)
+                self._follower_seen = now
+        if self._follower_box is not None and now - self._follower_seen < FOLLOWER_HOLD:
+            return [self._follower_box]
+        return []
 
     def _drop_followers(self, enemies: list[tuple[int, int, int]],
                         now: float | None = None) -> list[tuple[int, int, int]]:
