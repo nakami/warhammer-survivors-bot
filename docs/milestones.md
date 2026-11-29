@@ -1,0 +1,71 @@
+# Milestones
+
+How the bot developed, and the runs that showed it. Updated as the project
+goes on; the chart is generated from the local run history with
+`python scripts/milestones_chart.py`.
+
+All runs so far: Warhammer 40,000, mission Imperial Bastion, Sister Superior
+Amalia Novena (starting weapon Shield of Faith, a damage aura).
+
+## Survival per run
+
+![Minutes survived per finished run, the record, and numbered milestones](milestones.svg)
+
+Each dot is one finished run (game over). The orange line is the record so
+far; numbered markers show where a milestone (table below) first took effect.
+
+## Records
+
+| Run | Date | Survived | Level | Chests | What made it possible |
+|---:|---|---:|---:|---:|---|
+| 1 | 2026-11-27 | 8.4 min | 14 | 3 | First run with risk-aware steering and run history |
+| 2 | 2026-11-27 | 12.4 min | 13 | 4 | Steering experiment "aggressive" (engage closer) |
+| 12 | 2026-11-27 | 12.6 min | 20 | 2 | First learning-mode run |
+| 20 | 2026-11-28 | 13.8 min | 13 | 2 | Learning mode, overnight session |
+| 52 | 2026-11-28 | 15.3 min | 26 | 5 | Learning mode, overnight session |
+| 79 | 2026-11-29 | 16.3 min | 28 | 8 | XP fix, elite avoidance, 19 enhancement ranks bought, chest seeking (only 9 hits) |
+| 81 | 2026-11-29 | 16.8 min | 27 | 7 | Same, learned parameters leaning to strong XP and escape pull |
+
+## Milestones
+
+| # | When | Milestone | Effect |
+|---:|---|---|---|
+| | 2026-11-27 17:40 | Window capture (works when covered), layout-aware input (NEO 2) | The bot can see and play |
+| | 2026-11-27 18:02 | Control window with Start/Stop and feature switches | |
+| | 2026-11-27 18:09 | Level-up card reading, health-aware dodging | Runs no longer stall on level-ups |
+| | 2026-11-27 19:04 | Background mode: virtual controller + in-memory focus hook | Plays while the PC is used for other things |
+| | 2026-11-27 19:19 | Keys typed in other windows no longer reach the game | |
+| | 2026-11-27 19:35 | Enhancement shop (off by default), equipment list overlay | |
+| 1 | 2026-11-27 20:29 | Risk-aware steering (engage at a distance, escape gaps), mood display, live charts, run history | Data from here on (the chart) |
+| 2 | 2026-11-27 22:42 | Learning mode (Thompson sampling over steering parameters), black box before each death | 66 runs overnight, mean 8.9 min |
+| 3 | 2026-11-29 19:05 | Elites detected by their health bar and avoided; the character's own gun no longer taken for XP (it was about half of all XP targets) | Level 21 at 13.6 min instead of ~10 at 9 min |
+| 4 | 2026-11-29 19:25 | 19 enhancement ranks bought once (new baseline); walking to chests marked with a green "V" | Mean 13.9 min over 7 runs; records 16.3 and 16.8 min |
+| 5 | 2026-11-29 19:45 | Bosses detected by their long health bar | First baseline-1 death was a boss |
+| 6 | 2026-11-29 21:16 | Strength switched to active and maxed (by the player) | New baseline |
+| 7 | 2026-11-29 21:40 | The character's own gun no longer seen as an enemy (it pushed the steering away and was often the "engaged" enemy); elites and bosses kept in a ring just outside contact range instead of fled from; revised risk display | New baseline; measuring |
+| | 2026-11-29 21:32 | Overlay on the game: detections, targets, direction and plan | Easier to see what the bot does |
+| | 2026-11-29 22:00 | Universe and character dropdowns; character selection | Age of Sigmar not playable yet |
+
+## Phases
+
+| Phase | Runs | Mean survival |
+|---|---:|---:|
+| Steering experiments (4 variants) | 11 | 8.4 min |
+| Learning round 1 (overnight) | 66 | 8.9 min |
+| After milestone 3 | 1 | 13.6 min |
+| Baseline 1 (milestone 4) | 7 | 13.9 min |
+| Baseline 2 (milestone 6) | 1 | 16.4 min |
+| Baseline 3 (milestone 7) | 1 so far | 11.6 min |
+
+Few runs per phase after round 1: single runs vary by several minutes, so
+only large differences mean something.
+
+## What the deaths taught
+
+- **Not encirclement but elites**: in 66 recorded deaths the median was 4
+  enemies within 230 px; most were an elite walking into the character.
+- **Elites only hit on contact**: hits came below ~90 px from an elite's body
+  center and never at 90-150 px, so a ring just outside contact range is safe
+  and keeps short-range weapons effective.
+- **Bosses and walls**: later deaths came from a boss the elite detector missed
+  and from being cornered in a bunker yard.
