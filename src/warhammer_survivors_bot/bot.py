@@ -326,6 +326,7 @@ class Bot:
                     run_started = now
                     steering.reset()  # new run: forget remembered walls etc.
                     vision.profile = profile_for(self.mission or s.mission)
+                    steering.corridor = vision.profile.corridor
                     self._log(f"Vision: colour profile {vision.profile.name}.")
                     self._record = RunRecord(source=self.source, fresh=seen_menu,
                                              character=self.character,

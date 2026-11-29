@@ -248,3 +248,21 @@ def test_skrappa_spill_profile_sees_shields_and_skulls_on_grass(vision: Vision) 
         assert len(objs.enemies) == 1 and len(objs.xp) == 1
     finally:
         vision.profile = BASTION
+
+
+def test_corridor_edge_is_learned_and_avoided() -> None:
+    px, py = PLAYER_POS
+    walls = np.zeros((1080 // 4, 1920 // 4), np.uint8)
+    walls[: (py - 150) // 4, :] = 255          # tree wall across the whole view, above
+    steering = Steering()
+    steering.corridor = "horizontal"
+    objs = Objects(obstacles=walls, xp=[(px, py - 120)])  # XP just below the wall
+    steering.decide(objs, now=1.0, health=1.0)
+    assert "top" in steering.edges
+    # Even without the wall in view any more, the edge stays known: enemies below
+    # must not push the player up into the dead end, and XP there is skipped.
+    steering.world[1] -= 60   # moved up a little
+    objs = Objects(enemies=[(px, py + 110, 900)], xp=[(px, py - 100)])
+    decision = steering.decide(objs, now=2.0, health=1.0)
+    assert decision.target is None
+    assert "up" not in decision.direction

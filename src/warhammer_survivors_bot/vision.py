@@ -109,6 +109,9 @@ class MapProfile:
     xp_grey: Range = XP_GREY_HSV       # grey skulls
     xp_min_area: int = 25              # px; skull-sized blobs only
     xp_max_aspect: float = 99.0        # skulls are round; weapons and rings are thin
+    # "horizontal": the map is a long band bounded above and below; the bot learns
+    # where the edges are and keeps to the middle.
+    corridor: str | None = None
 
 
 # Imperial Bastion: purple Tyranids on orange-brown ground and pink creep.
@@ -132,6 +135,7 @@ SKRAPPA_SPILL = MapProfile(
     xp_grey=((0, 0, 70), (180, 20, 150)),
     xp_min_area=80,
     xp_max_aspect=1.6,
+    corridor="horizontal",  # tree walls along the top and bottom
 )
 PROFILES = {p.name: p for p in (BASTION, SKRAPPA_SPILL)}
 

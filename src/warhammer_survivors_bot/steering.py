@@ -32,7 +32,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from warhammer_survivors_bot.vision import PLAYER_POS, Objects
+from warhammer_survivors_bot.vision import OBSTACLE_SCALE, PLAYER_POS, Objects
 
 # (dx, dy) unit directions in screen space (y grows downwards).
 DIRECTIONS: dict[str, tuple[float, float]] = {
@@ -80,6 +80,12 @@ BLOCKED_PENALTY = 5.0
 BLOCKED_SECONDS = 2.0
 STUCK_SECONDS = 0.25
 WALL_PENALTY = 6.0
+# Corridor maps (MapProfile.corridor): the edges above and below run along the
+# whole map. Their height (world y) is learned from wall rows spanning the view
+# or from getting stuck vertically; nearing one costs more and more.
+EDGE_MARGIN = 260.0               # px from an edge where the cost starts
+EDGE_WEIGHT = 6.0
+EDGE_ROW_FILL = 0.6               # wall share of a screen row that counts as an edge
 WALL_PROBES = (35.0, 60.0, 90.0)  # px along a direction checked for walls
 FEET_OFFSET = 25                  # the sprite's feet are below the screen center
 MEMORY_CELL = 24                  # px, grid of the stuck-place memory
@@ -167,6 +173,9 @@ class Steering:
         self._chest_seen = 0.0
         self._chest_ignore_until = 0.0
         self.parts: dict[str, dict[str, float]] = {}  # direction -> score parts
+        self.corridor: str | None = None  # set from the map profile
+        self.edges: dict[str, float] = {}  # "top"/"bottom" -> world y of the edge
+        self._edge_readings: dict[str, list[float]] = {}
         # Elite tracking (world coordinates) to estimate how fast each one comes.
         self._elite_prev: list[tuple[float, float, float, float]] = []  # wx, wy, t, approach
         self.elite_approach: list[float] = []  # px/s towards us, per current elite
@@ -198,6 +207,9 @@ class Steering:
             if now - self._stuck_since > STUCK_SECONDS:
                 self._blocked[self.previous] = now + BLOCKED_SECONDS
                 self._remember_obstacle(dx, dy, now)
+                if self.corridor == "horizontal" and dy:
+                    self._set_edge("top" if dy < 0 else "bottom",
+                                   self.world[1] + FEET_OFFSET + dy * 30.0)
                 self._stuck_since = None
         else:
             self._stuck_since = None
@@ -264,6 +276,8 @@ class Steering:
                 continue
             if not self._clear_path(objs, (px, py + FEET_OFFSET), (gx, gy)):
                 continue
+            if self.edges and self.edge_cost(gy) > 0.5:
+                continue  # in the dead-end strip along a corridor's edge
             group = sum(1 for ox, oy in objs.xp if math.hypot(ox - gx, oy - gy) < XP_CLUSTER)
             value = (1.0 + 0.4 * (group - 1)) / (1.0 + math.hypot(gx - px, gy - py) / 200.0)
             if prev is not None and math.hypot(gx - prev[0], gy - prev[1]) < 40:
@@ -281,7 +295,8 @@ class Steering:
             self._chest_since = None  # lost sight: start counting anew
         if now < self._chest_ignore_until or CHEST_WEIGHT <= 0:
             return None
-        chests = [c for c in objs.chests
+        chests = [c for c in objs.chests if not (self.edges and self.edge_cost(c[1]) > 0.8)]
+        chests = [c for c in chests
                   if all(math.hypot(c[0] - x, c[1] - y) >= _elite_inner(size) + 40.0
                          for x, y, size in objs.elites)]
         if not chests:
@@ -389,6 +404,9 @@ class Steering:
         if name in blocked:
             parts["walls"] -= BLOCKED_PENALTY
         parts["walls"] -= WALL_PENALTY * self.wall_ahead(objs, dx, dy, now)
+        if self.edges:
+            parts["walls"] -= EDGE_WEIGHT * (self.edge_cost(py + dy * LOOKAHEAD[1])
+                                             - self.edge_cost(py))
         self.parts[name] = parts
         return sum(parts.values())
 
@@ -403,6 +421,54 @@ class Steering:
         key = max(gains, key=gains.__getitem__)
         return PLAN_LABELS[key] if gains[key] > 0.05 else "roam"
 
+    def _set_edge(self, side: str, world_y: float) -> None:
+        """Edges are the median of the recent readings: single misreadings (dark
+        ground along the trees looks like wall) must not move them."""
+        readings = self._edge_readings.setdefault(side, [])
+        readings.append(world_y)
+        del readings[:-15]
+        edge = sorted(readings)[len(readings) // 2]
+        other = self.edges.get("bottom" if side == "top" else "top")
+        if other is not None and abs(other - edge) < 2 * EDGE_MARGIN:
+            return  # implausibly narrow corridor: a misreading
+        self.edges[side] = edge
+
+    def observe_edges(self, objs: Objects) -> None:
+        """Corridor maps: a wall row spanning most of the view above or below the
+        player is the map's edge."""
+        if self.corridor != "horizontal" or objs.obstacles is None:
+            return
+        k = OBSTACLE_SCALE
+        fill = objs.obstacles[:, 40 // k:1880 // k].mean(axis=1) / 255.0
+        full = fill >= EDGE_ROW_FILL
+        feet = (PLAYER_POS[1] + FEET_OFFSET) // k
+        first, last = 120 // k, len(full) - 1
+        # The wall band touching the top of the view ends at the top edge (the dark
+        # ground along the trees also looks like wall, so a band reaching the player
+        # is ambiguous and ignored); likewise from the bottom.
+        if full[first]:
+            r = first
+            while r < last and full[r + 1]:
+                r += 1
+            if r < feet - 60 // k:
+                self._set_edge("top", self.world[1] + r * k - PLAYER_POS[1])
+        if full[last]:
+            r = last
+            while r > first and full[r - 1]:
+                r -= 1
+            if r > feet + 60 // k:
+                self._set_edge("bottom", self.world[1] + r * k - PLAYER_POS[1])
+
+    def edge_cost(self, screen_y: float) -> float:
+        """0 in the open middle, rising to 1 at a known edge (and beyond)."""
+        wy = self.world[1] + screen_y - PLAYER_POS[1] + FEET_OFFSET
+        cost = 0.0
+        if "top" in self.edges:
+            cost = max(cost, (EDGE_MARGIN - (wy - self.edges["top"])) / EDGE_MARGIN)
+        if "bottom" in self.edges:
+            cost = max(cost, (EDGE_MARGIN - (self.edges["bottom"] - wy)) / EDGE_MARGIN)
+        return min(1.5, max(0.0, cost)) ** 2
+
     def decide(self, objs: Objects, now: float | None = None,
                health: float | None = None) -> Decision:
         """Pick a direction. ``health`` (0..1) makes the player more careful when low."""
@@ -413,6 +479,7 @@ class Steering:
         caution = 1.0 if health is None else 1.0 + 2.0 * max(0.0, 0.6 - health) / 0.6
         caution *= 1.0 + encircle
         self._track_elites(objs, now)
+        self.observe_edges(objs)
         target = self._pick_target(objs)
         chest = self._pick_chest(objs, now)
         blocked = self.blocked(now)
