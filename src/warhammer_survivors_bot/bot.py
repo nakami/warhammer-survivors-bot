@@ -5,6 +5,7 @@ from __future__ import annotations
 import collections
 import ctypes
 import json
+import math
 import os
 import threading
 import time
@@ -13,11 +14,11 @@ from pathlib import Path
 
 import cv2
 
-from warhammer_survivors_bot import enhance, learning, levelup, risk, runstate, window
+from warhammer_survivors_bot import characters, enhance, learning, levelup, risk, runstate, window
 from warhammer_survivors_bot.capture import CaptureError, Capturer
 from warhammer_survivors_bot.runlog import RunHistory, RunRecord
 from warhammer_survivors_bot.controls import Controller, KeyboardMouse
-from warhammer_survivors_bot.settings import LABELS, Settings
+from warhammer_survivors_bot.settings import LABELS, WH40K, Settings
 from warhammer_survivors_bot.steering import DIRECTIONS, Steering
 from warhammer_survivors_bot.vision import PLAYER_POS, Screen, Vision
 
@@ -59,6 +60,7 @@ class Bot:
         self.buy_once = False
         # What the bot sees and intends this frame (for the overlay); None outside runs.
         self.view: dict | None = None
+        self.character = ""  # last character seen highlighted at character select
         # Who started this bot; shown by the control window ("control window"
         # for its own runs, anything else is displayed as a test/script run).
         self.source = source
@@ -240,6 +242,8 @@ class Bot:
         history = RunHistory()
         self._record: RunRecord | None = None   # summary of the current/last run
         last_frame_t = time.monotonic()
+        camera_v = (0.0, 0.0)      # px/s the view scrolls (= player movement)
+        last_run_frame = 0.0
         last_saved = 0.0
         prev_hp: float | None = None
         last_chest = -100.0
@@ -296,6 +300,7 @@ class Bot:
 
             try:
                 img = capturer.grab(hwnd)
+                captured_at = time.monotonic()
             except CaptureError as exc:
                 ctl.release()
                 self._status({"state": "cannot see game"})
@@ -318,7 +323,8 @@ class Bot:
                 if screen == Screen.IN_RUN and run_started is None:
                     run_started = now
                     steering.reset()  # new run: forget remembered walls etc.
-                    self._record = RunRecord(source=self.source, fresh=seen_menu)
+                    self._record = RunRecord(source=self.source, fresh=seen_menu,
+                                             character=self.character)
                     seen_menu = False
                     blackbox.clear()
                     if self.settings.learning_mode:
@@ -345,11 +351,18 @@ class Bot:
                         rec.end = "game over"
                         history.save(rec)
                         self._save_blackbox(blackbox, rec)
-                        if learner is not None and rec.config and rec.fresh:
+                        # Learn per character: other characters play differently.
+                        learned = {h.get("character") for h in learner.history} - {None}
+                        if (learner is not None and rec.config and rec.fresh
+                                and learned and rec.character not in learned):
+                            self._log(f"Learning mode: {rec.character or 'unknown character'}"
+                                      " differs from the learned one; not used.")
+                        elif learner is not None and rec.config and rec.fresh:
                             value = learning.reward(rec.play_seconds, rec.level, rec.chests)
                             learner.update(rec.config, value,
                                            {"play": rec.play_seconds, "level": rec.level,
-                                            "chests": rec.chests})
+                                            "chests": rec.chests,
+                                            "character": rec.character or None})
                             self._log(f"Learning mode: run reward {value:.1f} "
                                       f"({len(learner.history)} runs learned).")
                         elif learner is not None and rec.config:
@@ -390,6 +403,11 @@ class Bot:
             elif screen == Screen.IN_RUN:
                 objs = vision.objects(img)
                 steering.observe_motion(img, now)
+                shift, dt = steering.last_shift, captured_at - last_run_frame
+                if shift is not None and 0.0 < dt < 0.5 and math.hypot(*shift) < 80:
+                    camera_v = (0.5 * camera_v[0] + 0.5 * shift[0] / dt,
+                                0.5 * camera_v[1] + 0.5 * shift[1] / dt)
+                last_run_frame = captured_at
                 hp = vision.health(img)
                 decision = steering.decide(objs, now, hp)
                 ctl.move(decision.direction)
@@ -408,6 +426,8 @@ class Bot:
                     "direction": decision.direction, "plan": decision.plan,
                     "risk": risk_level, "mood_label": mood[1],
                     "encircle": decision.encirclement,
+                    # For drawing between frames: when it was seen, how the view moves.
+                    "captured_at": captured_at, "camera_v": camera_v,
                 }
                 if (s.learning_mode or s.record_test_data) and now - last_box > 0.5:
                     # Full resolution: elite health bars and outlines blur at half size.
@@ -559,6 +579,18 @@ class Bot:
                     self._log("Enhancements: finishing.")
                     ctl.confirm()
                     last_action = now
+            elif (screen == Screen.CHARACTER_SELECT and s.auto_restart and menu_ready
+                    and now - screen_since > 0.8):
+                # Only Warhammer 40,000 screens are recognised so far.
+                slot = characters.highlighted(img)
+                self.character = characters.name_at(WH40K, slot) or ""
+                target = characters.SLOTS[WH40K].get(s.character)
+                if target is not None and slot is not None and slot != target:
+                    ctl.shop_select(target, slot, characters.center(target))
+                else:
+                    self._log(f"Character select: playing {self.character or 'the selected character'}.")
+                    ctl.confirm()
+                last_action = now
             elif screen in _MENU_ACTIONS:
                 if not s.auto_restart:
                     wait_for_user(f"'{LABELS['auto_restart']}' is off")

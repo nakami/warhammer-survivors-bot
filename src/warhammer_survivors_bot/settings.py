@@ -8,6 +8,10 @@ from pathlib import Path
 
 SETTINGS_FILE = Path("settings.json")
 
+WH40K, AOS = "Warhammer 40,000", "Warhammer Age of Sigmar"
+UNIVERSES = [WH40K, AOS]
+KEEP_CHARACTER = "(keep the game's selection)"  # characters: see characters.SLOTS
+
 
 @dataclass
 class Settings:
@@ -21,6 +25,8 @@ class Settings:
     record_test_data: bool = False  # telemetry CSV + raw frames for tuning
     learning_mode: bool = False    # vary steering per run and learn from the outcomes
     show_overlay: bool = True      # draw detections and plans over the game window
+    universe: str = WH40K          # game mode to play (chosen at the universe screen)
+    character: str = KEEP_CHARACTER  # character to play, or keep the game's selection
 
     @classmethod
     def load(cls, path: Path = SETTINGS_FILE) -> Settings:
@@ -28,8 +34,9 @@ class Settings:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return cls()
-        known = {f.name for f in fields(cls)}
-        return cls(**{k: bool(v) for k, v in data.items() if k in known})
+        defaults = cls()
+        types = {f.name: type(getattr(defaults, f.name)) for f in fields(cls)}
+        return cls(**{k: types[k](v) for k, v in data.items() if k in types})
 
     def save(self, path: Path = SETTINGS_FILE) -> None:
         path.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")

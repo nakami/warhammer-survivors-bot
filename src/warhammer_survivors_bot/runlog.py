@@ -26,6 +26,7 @@ class RunRecord:
     source: str = ""              # who ran the bot (control window / script)
     config: dict | None = None    # steering parameters chosen by learning mode
     fresh: bool = False           # started from the menu (not resumed mid-run)
+    character: str = ""           # as seen at character select ("" = unknown)
 
     @property
     def level(self) -> int:

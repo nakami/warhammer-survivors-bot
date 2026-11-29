@@ -15,7 +15,8 @@ from warhammer_survivors_bot.gui_charts import LiveChart
 from warhammer_survivors_bot.learning import LEARNING_FILE, Learner
 from warhammer_survivors_bot.overlay import GameOverlay
 from warhammer_survivors_bot.runlog import RunHistory
-from warhammer_survivors_bot.settings import LABELS, Settings
+from warhammer_survivors_bot.characters import SLOTS
+from warhammer_survivors_bot.settings import KEEP_CHARACTER, LABELS, UNIVERSES, WH40K, Settings
 
 _WIDTH, _HEIGHT = 540, 1000
 
@@ -60,6 +61,24 @@ class App:
         self.stop_btn = ttk.Button(top, text="Stop", command=self.stop, state="disabled")
         self.stop_btn.pack(side="left", padx=6)
         ttk.Label(top, text="Hotkey: F8 stops the bot").pack(side="right")
+
+        # What to play: applies when the next run is started from the menus.
+        play = ttk.Frame(root, padding=(8, 0, 8, 8))
+        play.pack(fill="x")
+        ttk.Label(play, text="Universe").grid(row=0, column=0, sticky="w")
+        self._universe = tk.StringVar(value=self.settings.universe)
+        box = ttk.Combobox(play, textvariable=self._universe, values=UNIVERSES,
+                           state="readonly", width=26)
+        box.grid(row=0, column=1, sticky="w", padx=6)
+        box.bind("<<ComboboxSelected>>", lambda _e: self._choose_universe())
+        ttk.Label(play, text="Character").grid(row=1, column=0, sticky="w", pady=(4, 0))
+        self._character = tk.StringVar(value=self.settings.character)
+        self._character_box = ttk.Combobox(play, textvariable=self._character,
+                                           state="readonly", width=34)
+        self._character_box.grid(row=1, column=1, sticky="w", padx=6, pady=(4, 0))
+        self._character_box.bind("<<ComboboxSelected>>",
+                                 lambda _e: self._choose_character())
+        self._fill_characters()
 
         # Banner: is a bot running, and was it started here or by a script/test?
         banner = tk.Frame(root, bg=_IDLE[0])
@@ -279,6 +298,29 @@ class App:
         w, h = self.root.winfo_width(), self.root.winfo_height()
         return x < g.right and x + w > g.left and y < g.bottom and y + h > g.top
 
+    def _fill_characters(self) -> None:
+        names = [KEEP_CHARACTER] + list(SLOTS.get(self.settings.universe, {}))
+        self._character_box.configure(values=names)
+        if self._character.get() not in names:
+            self._character.set(KEEP_CHARACTER)
+            self._choose_character()
+
+    def _choose_universe(self) -> None:
+        self.settings.universe = self._universe.get()
+        self.settings.save()
+        self._fill_characters()
+        if self.settings.universe != WH40K:
+            self._append(f"{self.settings.universe} is not playable yet: its menus and maps "
+                         "look different and need their own recognition. The bot keeps "
+                         "playing Warhammer 40,000.")
+        else:
+            self._append(f"Universe: {self.settings.universe} (from the next run)")
+
+    def _choose_character(self) -> None:
+        self.settings.character = self._character.get()
+        self.settings.save()
+        self._append(f"Character: {self.settings.character} (from the next run)")
+
     def _toggle(self, name: str) -> None:
         value = self._feature_vars[name].get()
         setattr(self.settings, name, value)
@@ -362,7 +404,7 @@ class App:
         except (tk.TclError, OSError) as exc:  # never let drawing break the window
             self._append(f"Overlay error: {exc}")
             self.settings.show_overlay = False
-        self.root.after(100, self._draw_overlay)
+        self.root.after(33, self._draw_overlay)  # ~30 fps; boxes are extrapolated
 
     def _poll(self) -> None:
         latest_status = None

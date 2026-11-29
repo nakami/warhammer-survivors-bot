@@ -10,8 +10,10 @@ the bot sees.
 
 from __future__ import annotations
 
+import collections
 import ctypes
 import math
+import time
 import tkinter as tk
 
 from warhammer_survivors_bot import window
@@ -56,6 +58,9 @@ class GameOverlay:
         self._styled = False
         self._owner: int | None = None
         self._geometry = ""
+        # Recent decisions, to show a calm arrow and label (display only).
+        self._recent: collections.deque = collections.deque(maxlen=40)
+        self._last_view_id = 0
 
     def _hwnd(self) -> int:
         self.top.update_idletasks()
@@ -96,13 +101,32 @@ class GameOverlay:
         if self.top.state() == "withdrawn":
             self.top.deiconify()
         self._attach(game)
+        if id(view) != self._last_view_id:  # a new frame from the bot
+            self._last_view_id = id(view)
+            self._recent.append((time.monotonic(), view.get("direction", "stay"),
+                                 view.get("plan", "")))
         self._draw(view, rect.width / REFERENCE_SIZE[0], rect.height / REFERENCE_SIZE[1])
+
+    def _smoothed(self) -> tuple[tuple[float, float], str]:
+        """Average direction of the last 0.3 s and the most frequent plan of the
+        last 0.6 s: the bot decides ~10x per second, which looks hectic."""
+        now = time.monotonic()
+        dirs = [DIRECTIONS.get(d, (0.0, 0.0)) for t, d, _ in self._recent if now - t < 0.3]
+        dx = sum(d[0] for d in dirs) / len(dirs) if dirs else 0.0
+        dy = sum(d[1] for d in dirs) / len(dirs) if dirs else 0.0
+        plans = collections.Counter(p for t, _, p in self._recent if now - t < 0.6 and p)
+        return (dx, dy), (plans.most_common(1)[0][0] if plans else "")
 
     def _draw(self, v: dict, sx: float, sy: float) -> None:
         c = self.canvas
         c.delete("all")
-        P = lambda x, y: (x * sx, y * sy)  # noqa: E731  game pixels -> window pixels
-        px, py = P(*PLAYER_POS)
+        # Objects were seen at captured_at; since then the view kept scrolling with
+        # the player. Shift them by that, so boxes stay on what they mark.
+        age = min(0.3, max(0.0, time.monotonic() - v.get("captured_at", time.monotonic())))
+        cvx, cvy = v.get("camera_v", (0.0, 0.0))
+        ox, oy = -cvx * age, -cvy * age
+        P = lambda x, y: ((x + ox) * sx, (y + oy) * sy)  # noqa: E731  game px -> window px
+        px, py = PLAYER_POS[0] * sx, PLAYER_POS[1] * sy  # the player stays centred
 
         for x, y in v.get("enemies", []):
             ex, ey = P(x, y)
@@ -141,13 +165,13 @@ class GameOverlay:
             ex, ey = P(*engage)
             c.create_oval(ex - 18, ey - 18, ex + 18, ey + 18, outline=ENGAGE, width=2)
 
-        dx, dy = DIRECTIONS.get(v.get("direction", "stay"), (0.0, 0.0))
-        if dx or dy:
+        (dx, dy), plan = self._smoothed()
+        if math.hypot(dx, dy) > 0.25:
             c.create_line(px, py, px + dx * 110 * sx, py + dy * 110 * sy, fill=ARROW,
                           width=5, arrow="last", arrowshape=(18, 22, 8))
         else:
             c.create_oval(px - 10, py - 10, px + 10, py + 10, outline=ARROW, width=3)
-        label = v.get("plan") or v.get("direction", "")
+        label = plan or v.get("plan") or ""
         _shadow_text(c, px, py + 75 * sy, label, ARROW, 14)
         risk = v.get("risk")
         if risk is not None:
