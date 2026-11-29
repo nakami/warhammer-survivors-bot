@@ -95,6 +95,7 @@ python -m warhammer_survivors_bot.explore click 960 540
 See [docs/game-notes.md](docs/game-notes.md) for observations about the game and
 [docs/game-knowledge.md](docs/game-knowledge.md) for mechanics collected from guides.
 [docs/milestones.md](docs/milestones.md) tracks the development and the record runs.
+[docs/podcast/](docs/podcast/README.md) has short podcast episodes about the project.
 
 ## Development
 
