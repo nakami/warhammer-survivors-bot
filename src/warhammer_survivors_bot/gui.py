@@ -338,12 +338,10 @@ class App:
         self.settings.universe = self._universe.get()
         self.settings.save()
         self._fill_characters()
+        self._append(f"Universe: {self.settings.universe} (switched at the next main menu)")
         if self.settings.universe != WH40K:
-            self._append(f"{self.settings.universe} is not playable yet: its menus and maps "
-                         "look different and need their own recognition. The bot keeps "
-                         "playing Warhammer 40,000.")
-        else:
-            self._append(f"Universe: {self.settings.universe} (from the next run)")
+            self._append("Note: the vision is tuned for Warhammer 40,000 maps; in Age of "
+                         "Sigmar the bot sees enemies and pickups poorly so far.")
 
     def _choose_character(self) -> None:
         self.settings.character = self._character.get()

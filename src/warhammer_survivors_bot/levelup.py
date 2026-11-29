@@ -21,6 +21,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from warhammer_survivors_bot.settings import AOS, WH40K
+
 CARD_CENTERS = [(425, 600), (782, 600), (1138, 600), (1495, 600)]
 _WEAPON_SLOTS = [(x, y) for y in (241, 293) for x in (597, 699, 803)]
 _PASSIVE_SLOTS = [(x, y) for y in (241, 293) for x in (1068, 1172, 1276)]
@@ -51,28 +53,37 @@ def _occupied(gray: np.ndarray, slots: list[tuple[int, int]]) -> int:
     return sum(gray[y - 14:y + 14, x - 14:x + 14].std() > 20 for x, y in slots)
 
 
-def read(img: np.ndarray) -> LevelUp:
+# Accent colours (HSV) per universe: card titles, the NEW banner, the selection
+# frame. Warhammer 40,000 uses green for all three; Age of Sigmar gold titles,
+# a blue NEW banner and a cyan frame.
+_TITLE = {WH40K: ((50, 150, 150), (80, 255, 255)), AOS: ((15, 120, 150), (32, 255, 255))}
+_NEW = {WH40K: ((50, 150, 150), (80, 255, 255)), AOS: ((95, 150, 150), (112, 255, 255))}
+_FRAME = {WH40K: ((45, 80, 80), (85, 255, 255)), AOS: ((85, 80, 80), (110, 255, 255))}
+
+
+def read(img: np.ndarray, universe: str = WH40K) -> LevelUp:
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    green = cv2.inRange(hsv, (50, 150, 150), (80, 255, 255))
+    title = cv2.inRange(hsv, *_TITLE[universe])
+    banner = cv2.inRange(hsv, *_NEW[universe])
     cards = []
     for i, (cx, _) in enumerate(CARD_CENTERS):
-        # A card is present if its title row has green text.
-        if green[375:405, cx - 160:cx + 160].mean() < 0.01 * 255:
+        # A card is present if its title row has coloured text.
+        if title[375:405, cx - 160:cx + 160].mean() < 0.01 * 255:
             continue
-        # NEW is a solid green banner; upgrade cards show a row of outlined
-        # level squares at the same spot, which fills far less of the area.
-        is_new = green[795:818, cx - 55:cx + 55].mean() > 0.55 * 255
+        # NEW is a solid banner; upgrade cards show a row of outlined level
+        # squares at the same spot, which fills far less of the area.
+        is_new = banner[795:818, cx - 55:cx + 55].mean() > 0.55 * 255
         is_weapon = gray[742:778, cx - 90:cx + 90].std() > 20
         cards.append(Card(i, bool(is_new), bool(is_weapon)))
     return LevelUp(cards, int(_occupied(gray, _WEAPON_SLOTS)),
                    int(_occupied(gray, _PASSIVE_SLOTS)))
 
 
-def highlighted(img: np.ndarray) -> int | None:
+def highlighted(img: np.ndarray, universe: str = WH40K) -> int | None:
     """Index of the card with the selection highlight (controller/keyboard focus)."""
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    green = cv2.inRange(hsv, (45, 80, 80), (85, 255, 255))
+    green = cv2.inRange(hsv, *_FRAME[universe])
     best, best_val = None, 0.15
     for i, (cx, _) in enumerate(CARD_CENTERS):
         strip = np.hstack([green[380:800, cx - 162:cx - 152], green[380:800, cx + 152:cx + 162]])

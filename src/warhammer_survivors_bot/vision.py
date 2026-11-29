@@ -13,6 +13,8 @@ from importlib import resources
 import cv2
 import numpy as np
 
+from warhammer_survivors_bot.settings import AOS, WH40K
+
 REFERENCE_SIZE = (1920, 1080)
 PLAYER_POS = (960, 505)  # the camera keeps the player centered
 
@@ -51,7 +53,7 @@ _TEMPLATE_POS: dict[Screen, tuple[int, int]] = {
     Screen.IN_RUN: (1732, 150),
     Screen.WARNING: (850, 680),
     Screen.TITLE: (745, 650),
-    Screen.UNIVERSE: (115, 115),
+    Screen.UNIVERSE: (611, 861),  # "Completion / Time Played": either universe selected
     Screen.MAIN_MENU: (105, 25),
     Screen.CHARACTER_SELECT: (105, 25),
     Screen.MISSION_SELECT: (105, 25),
@@ -98,6 +100,34 @@ def _load_templates() -> dict[Screen, np.ndarray]:
     return out
 
 
+def _load_variants(base: dict[Screen, np.ndarray]) -> dict[Screen, list[tuple[str, np.ndarray]]]:
+    """Per screen: (universe, template). Age of Sigmar has its own (gold) UI theme;
+    its variant is <screen>_aos.png where the screen looks different there."""
+    root = resources.files("warhammer_survivors_bot") / "templates"
+    out = {}
+    for screen, tpl in base.items():
+        out[screen] = [(WH40K, tpl)]
+        aos = root / f"{screen.value}_aos.png"
+        if aos.is_file():
+            img = cv2.imdecode(np.frombuffer(aos.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
+            out[screen].append((AOS, img))
+    return out
+
+
+def selected_universe(img: np.ndarray) -> str | None:
+    """Universe screen: the selected card's title is yellow."""
+    hsv = cv2.cvtColor(img[118:309, 118:470], cv2.COLOR_BGR2HSV)
+    yellow = cv2.inRange(hsv, (18, 120, 170), (38, 255, 255))
+    wh40k, aos = yellow[0:27].mean() / 255, yellow[164:191].mean() / 255
+    if max(wh40k, aos) < 0.05:
+        return None
+    return WH40K if wh40k > aos else AOS
+
+
+UNIVERSE_CARDS = {WH40K: (335, 180), AOS: (335, 340)}  # card centers (click targets)
+UNIVERSE_ROWS = {WH40K: 0, AOS: 1}
+
+
 ELITE_BAR_TOP = 90          # px; above this is the HUD (XP bar)
 ELITE_BAR_WIDTH = 128       # an elite's full bar; bosses have longer ones (~290)
 ELITE_BODY_ABOVE_BAR = 55   # the sprite's center is this far above its bar
@@ -136,6 +166,8 @@ class Objects:
 class Vision:
     def __init__(self) -> None:
         self.templates = _load_templates()
+        self.variants = _load_variants(self.templates)
+        self.universe: str | None = None  # from the UI theme of the last recognised screen
         self._kernel = np.ones((3, 3), np.uint8)
 
     def screen(self, img: np.ndarray) -> tuple[Screen, float]:
@@ -144,18 +176,25 @@ class Vision:
         if (w, h) != REFERENCE_SIZE:
             return Screen.UNKNOWN, 0.0
         for screen, (x, y) in _TEMPLATE_POS.items():
-            tpl = self.templates[screen]
-            th, tw = tpl.shape[:2]
-            m = _SEARCH_MARGIN
-            region = img[max(0, y - m): y + th + m, max(0, x - m): x + tw + m]
-            score = float(cv2.matchTemplate(region, tpl, cv2.TM_CCOEFF_NORMED).max())
-            if score >= _MATCH_THRESHOLD:
+            best: tuple[float, str] | None = None
+            for universe, tpl in self.variants[screen]:
+                th, tw = tpl.shape[:2]
+                m = _SEARCH_MARGIN
+                region = img[max(0, y - m): y + th + m, max(0, x - m): x + tw + m]
+                score = float(cv2.matchTemplate(region, tpl, cv2.TM_CCOEFF_NORMED).max())
+                if score < _MATCH_THRESHOLD:
+                    continue
                 # The in-run HUD stays visible (dimmed) under every overlay, and the
                 # match score ignores brightness: only count it as "in run" when the
                 # pause button is at full brightness (max 255 vs <= 71 when dimmed).
                 if screen == Screen.IN_RUN and int(region.max()) < 150:
                     continue
-                return screen, score
+                if best is None or score > best[0]:
+                    best = (score, universe)  # both themes may pass: take the closer one
+            if best is not None:
+                if len(self.variants[screen]) > 1:  # themed screen: tells the universe
+                    self.universe = best[1]
+                return screen, best[0]
         # Loading screens are black apart from a small "Loading" label.
         if float(img[::4, ::4].mean()) < 3.0:
             return Screen.LOADING, 1.0

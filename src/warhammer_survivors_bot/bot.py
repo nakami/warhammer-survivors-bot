@@ -20,13 +20,13 @@ from warhammer_survivors_bot.runlog import RunHistory, RunRecord
 from warhammer_survivors_bot.controls import Controller, KeyboardMouse
 from warhammer_survivors_bot.settings import LABELS, WH40K, Settings
 from warhammer_survivors_bot.steering import DIRECTIONS, Steering
-from warhammer_survivors_bot.vision import PLAYER_POS, Screen, Vision
+from warhammer_survivors_bot.vision import (PLAYER_POS, UNIVERSE_CARDS, UNIVERSE_ROWS, Screen,
+                                           Vision, selected_universe)
 
 # Screens passed with one action on the way to a new run: (controls method, log message).
 _MENU_ACTIONS: dict[Screen, tuple[str, str]] = {
     Screen.WARNING: ("confirm", ""),
     Screen.TITLE: ("title", ""),
-    Screen.UNIVERSE: ("universe_start", "Universe select: starting Warhammer 40,000."),
     Screen.MAIN_MENU: ("main_menu_start", "Main menu: starting a new run."),
     Screen.CHARACTER_SELECT: ("confirm", "Character select: keeping last character."),
     Screen.MISSION_SELECT: ("confirm", "Mission select: starting last mission."),
@@ -513,7 +513,7 @@ class Bot:
                 else:
                     # The cards fade and slide in, so only act once two frames
                     # >1 s into the screen read the same (or after 4 s regardless).
-                    state = levelup.read(img)
+                    state = levelup.read(img, vision.universe or WH40K)
                     settled = (now - screen_since > 1.0 and state == last_levelup
                                and bool(state.cards))
                     last_levelup = state
@@ -531,7 +531,8 @@ class Bot:
                                       f"{index + 1}"
                                       + (f" ({card.kind})." if card else " (fallback)."))
                             told_waiting.add(screen)
-                        ctl.select_card(index, levelup.highlighted(img), levelup.CARD_CENTERS)
+                        ctl.select_card(index, levelup.highlighted(img, vision.universe or WH40K),
+                                        levelup.CARD_CENTERS)
                         last_action = now
             elif screen == Screen.WARGEAR:
                 if not s.open_chests:
@@ -591,12 +592,35 @@ class Bot:
                     self._log("Enhancements: finishing.")
                     ctl.confirm()
                     last_action = now
+            elif screen == Screen.MAIN_MENU and s.auto_restart:
+                if menu_ready:
+                    if vision.universe and vision.universe != s.universe:
+                        # The main menu's "Universe" button: Menu (controller) / Esc.
+                        self._log(f"Main menu: switching to {s.universe}.")
+                        ctl.pause()
+                    else:
+                        self._log("Main menu: starting a new run.")
+                        ctl.main_menu_start()
+                    last_action = now
+            elif screen == Screen.UNIVERSE and s.auto_restart:
+                # Never press Back here: on this screen it quits the game.
+                if menu_ready and now - screen_since > 0.8:
+                    chosen = selected_universe(img)
+                    if chosen is not None and chosen != s.universe:
+                        ctl.shop_select((UNIVERSE_ROWS[s.universe], 0),
+                                        (UNIVERSE_ROWS[chosen], 0), UNIVERSE_CARDS[s.universe])
+                    elif chosen is None:
+                        wait_for_user("cannot tell which universe is selected")
+                    else:
+                        self._log(f"Universe select: starting {chosen}.")
+                        ctl.universe_start()
+                    last_action = now
             elif screen == Screen.CHARACTER_SELECT and s.auto_restart:
-                # Only Warhammer 40,000 screens are recognised so far.
                 if menu_ready and now - screen_since > 0.8:  # let the screen settle
+                    universe = vision.universe or WH40K
                     slot = characters.highlighted(img)
-                    self.character = characters.name_at(WH40K, slot) or ""
-                    target = characters.SLOTS[WH40K].get(s.character)
+                    self.character = characters.name_at(universe, slot) or ""
+                    target = characters.SLOTS[universe].get(s.character)
                     if target is not None and slot is not None and slot != target:
                         ctl.shop_select(target, slot, characters.center(target))
                     else:
@@ -606,9 +630,10 @@ class Bot:
                     last_action = now
             elif screen == Screen.MISSION_SELECT and s.auto_restart:
                 if menu_ready and now - screen_since > 0.8:  # let the screen settle
-                    row = missions.highlighted(img)
-                    self.mission = missions.name_at(WH40K, row) or ""
-                    target = missions.ROWS[WH40K].get(s.mission)
+                    universe = vision.universe or WH40K
+                    row = missions.highlighted(img, universe)
+                    self.mission = missions.name_at(universe, row) or ""
+                    target = missions.ROWS[universe].get(s.mission)
                     if target is not None and row is not None and row != target:
                         ctl.shop_select((target, 0), (row, 0), missions.center(target))
                         last_action = now
