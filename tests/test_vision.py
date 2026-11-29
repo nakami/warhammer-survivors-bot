@@ -109,7 +109,8 @@ def test_elite_is_found_by_its_health_bar(vision: Vision) -> None:
     _bar(img, 600, 700, fill=0.4)  # damaged elite
     elites = vision.objects(img).elites
     assert len(elites) == 1
-    ex, ey = elites[0]
+    ex, ey, size = elites[0]
+    assert size == pytest.approx(1.0, abs=0.1)
     assert abs(ex - 664) < 5 and ey < 700
 
 
@@ -122,7 +123,7 @@ def test_player_health_bar_is_not_an_elite(vision: Vision) -> None:
 def test_steering_keeps_away_from_elite_but_engages_normal_enemies() -> None:
     px, py = PLAYER_POS
     # An elite at 170 px to the right (outside the normal safe distance) and its sprite blob.
-    objs = Objects(enemies=[(px + 170, py, 900)], elites=[(px + 170, py)])
+    objs = Objects(enemies=[(px + 170, py, 900)], elites=[(px + 170, py, 1.0)])
     decision = Steering().decide(objs, health=1.0)
     assert "left" in decision.direction
     assert decision.engage is None  # the elite's own sprite is not an engage target
@@ -172,3 +173,15 @@ def test_steering_walks_to_chest_and_gives_up_eventually() -> None:
     for t in range(1, 20):
         decision = steering.decide(objs, now=100.0 + t)
     assert decision.chest is None  # patience ran out
+
+
+def test_boss_bar_is_found_and_marked_larger(vision: Vision) -> None:
+    img = np.full((1080, 1920, 3), (60, 110, 160), np.uint8)
+    _bar(img, 500, 800, fill=0.2, width=290)  # long, mostly empty bar
+    (ex, ey, size), = vision.objects(img).elites
+    assert size > 2.0 and abs(ex - 645) < 8 and ey < 800 - 60
+
+
+def test_steering_keeps_further_from_a_boss_than_from_an_elite() -> None:
+    from warhammer_survivors_bot.steering import _elite_safe
+    assert _elite_safe(2.3) > 1.4 * _elite_safe(1.0)

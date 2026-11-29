@@ -112,8 +112,8 @@ class Bot:
             cv2.rectangle(vis, (ex - r, ey - r), (ex + r, ey + r), (255, 0, 255), 2)
         for gx, gy in objs.xp:
             cv2.circle(vis, (gx, gy), 6, (255, 255, 0), 2)
-        for ex, ey in objs.elites:
-            cv2.circle(vis, (ex, ey), 60, (0, 0, 255), 4)
+        for ex, ey, size in objs.elites:
+            cv2.circle(vis, (ex, ey), int(60 * size), (0, 0, 255), 4)
         for cx, cy in objs.chests:
             cv2.rectangle(vis, (cx - 35, cy - 30), (cx + 35, cy + 30), (0, 255, 0), 3)
         if decision.target:
@@ -415,6 +415,7 @@ class Bot:
                               f"xp {len(objs.xp):<3} near {near:<4} hp {hp_s} "
                               f"surr {decision.encirclement:.0%}"
                               + (f"  ELITE x{len(objs.elites)}" if objs.elites else "")
+                              + ("  BOSS" if any(e[2] >= 1.8 for e in objs.elites) else "")
                               + ("  -> chest" if decision.chest else "")
                               + (f"  wall: {blocked}" if blocked else ""))
                     last_report = now
@@ -424,7 +425,7 @@ class Bot:
                           f"{((decision.target[0] - PLAYER_POS[0]) ** 2 + (decision.target[1] - PLAYER_POS[1]) ** 2) ** 0.5:.0f}")
                     near = "" if decision.nearest_enemy == float("inf") else f"{decision.nearest_enemy:.0f}"
                     elite = min((((x - PLAYER_POS[0]) ** 2 + (y - PLAYER_POS[1]) ** 2) ** 0.5
-                                 for x, y in objs.elites), default=None)
+                                 for x, y, _ in objs.elites), default=None)
                     tel.write(f"{time.time():.2f},{'' if hp is None else f'{hp:.3f}'},{near},"
                               f"{len(objs.enemies)},{len(objs.xp)},{decision.direction},"
                               f"{sh[0]:.1f},{sh[1]:.1f},{td},"

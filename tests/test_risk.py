@@ -39,4 +39,4 @@ def test_moods_cover_the_whole_range() -> None:
 def test_nearby_elite_raises_risk() -> None:
     px, py = PLAYER_POS
     calm = risk.assess(Objects(), 0.0, 1.0)
-    assert risk.assess(Objects(elites=[(px + 150, py)]), 0.0, 1.0) >= calm + 0.35
+    assert risk.assess(Objects(elites=[(px + 150, py, 1.0)]), 0.0, 1.0) >= calm + 0.35

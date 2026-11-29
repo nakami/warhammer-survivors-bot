@@ -111,6 +111,11 @@ def _danger(d: float) -> float:
     return (SAFE_DISTANCE / max(d, 20.0)) ** 4
 
 
+def _elite_safe(size: float) -> float:
+    """Berth to keep around an elite (size 1) or a larger boss."""
+    return ELITE_SAFE_DISTANCE * math.sqrt(size)
+
+
 def occupied_sectors(objs: Objects) -> list[bool]:
     """Which of SECTORS directions around the player contain an enemy nearby."""
     px, py = PLAYER_POS
@@ -228,7 +233,8 @@ class Steering:
         for gx, gy in objs.xp:
             if any(math.hypot(ex - gx, ey - gy) < XP_SAFETY for ex, ey, _ in objs.enemies):
                 continue
-            if any(math.hypot(ex - gx, ey - gy) < ELITE_SAFE_DISTANCE for ex, ey in objs.elites):
+            if any(math.hypot(ex - gx, ey - gy) < _elite_safe(size)
+                   for ex, ey, size in objs.elites):
                 continue
             if not self._clear_path(objs, (px, py + FEET_OFFSET), (gx, gy)):
                 continue
@@ -250,8 +256,8 @@ class Steering:
         if now < self._chest_ignore_until or CHEST_WEIGHT <= 0:
             return None
         chests = [c for c in objs.chests
-                  if all(math.hypot(c[0] - x, c[1] - y) >= ELITE_SAFE_DISTANCE
-                         for x, y in objs.elites)]
+                  if all(math.hypot(c[0] - x, c[1] - y) >= _elite_safe(size)
+                         for x, y, size in objs.elites)]
         if not chests:
             return None
         self._chest_seen = now
@@ -281,9 +287,9 @@ class Steering:
                 total -= caution * weight * _danger(d)
                 if ahead == LOOKAHEAD[-1] and d < CROWD_RADIUS:
                     total -= CROWD_WEIGHT * weight
-            for ex, ey in objs.elites:
+            for ex, ey, size in objs.elites:
                 d = math.hypot(ex - qx, ey - qy)
-                total -= caution * ELITE_WEIGHT * (ELITE_SAFE_DISTANCE / max(d, 20.0)) ** 4
+                total -= caution * ELITE_WEIGHT * (_elite_safe(size) / max(d, 20.0)) ** 4
             if target is not None:
                 d0 = math.hypot(target[0] - px, target[1] - py)
                 d1 = math.hypot(target[0] - qx, target[1] - qy)
@@ -307,7 +313,8 @@ class Steering:
             total -= 0.3
             if any(math.hypot(ex - px, ey - py) < SAFE_DISTANCE * 1.5
                    for ex, ey, _ in objs.enemies) or any(
-                    math.hypot(ex - px, ey - py) < ELITE_SAFE_DISTANCE for ex, ey in objs.elites):
+                    math.hypot(ex - px, ey - py) < _elite_safe(size)
+                    for ex, ey, size in objs.elites):
                 total -= 1.0
         if name == self.previous and name != "stay":  # don't let idling become sticky
             total += CONTINUITY
@@ -332,7 +339,8 @@ class Steering:
         engage = None
         # Engage normal enemies only, never an elite's own sprite.
         foes = [e for e in objs.enemies
-                if all(math.hypot(e[0] - x, e[1] - y) >= ELITE_BODY for x, y in objs.elites)]
+                if all(math.hypot(e[0] - x, e[1] - y) >= ELITE_BODY * size
+                       for x, y, size in objs.elites)]
         if foes and (health is None or health >= ENGAGE_MIN_HEALTH):
             ex, ey, _ = min(foes, key=lambda e: math.hypot(e[0] - px, e[1] - py))
             engage = (ex, ey)

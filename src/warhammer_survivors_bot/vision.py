@@ -95,17 +95,23 @@ def _load_templates() -> dict[Screen, np.ndarray]:
 
 
 ELITE_BAR_TOP = 90          # px; above this is the HUD (XP bar)
-ELITE_BAR_WIDTH = 128       # full bar; the red fill starts at its left edge
+ELITE_BAR_WIDTH = 128       # an elite's full bar; bosses have longer ones (~290)
 ELITE_BODY_ABOVE_BAR = 55   # the sprite's center is this far above its bar
 PLAYER_BAR = (900, 530, 1020, 570)  # the player's own health bar (x0, y0, x1, y1)
+
+
+def _body_offset(size: float) -> int:
+    """How far above its bar an elite's (size 1) or boss's body center is."""
+    return int(ELITE_BODY_ABOVE_BAR + 25 * (size - 1.0))
 
 
 @dataclass
 class Objects:
     enemies: list[tuple[int, int, int]] = field(default_factory=list)  # x, y, area
     xp: list[tuple[int, int]] = field(default_factory=list)
-    # Elites (green-outlined mini-bosses), located by their own health bar: x, y of the body.
-    elites: list[tuple[int, int]] = field(default_factory=list)
+    # Elites and bosses, located by their own health bar: x, y of the body and a
+    # size (bar length / an elite's bar length: ~1 for elites, ~2.3 for bosses).
+    elites: list[tuple[int, int, float]] = field(default_factory=list)
     # Chests / supply drops marked by the game: x, y of the item (below its marker).
     chests: list[tuple[int, int]] = field(default_factory=list)
     # Walls/buildings at 1/OBSTACLE_SCALE resolution (uint8, 255 = blocked), if computed.
@@ -192,15 +198,16 @@ class Vision:
                   if out.blocked_at(x, y, radius=16) == 0.0
                   and (x - px) ** 2 + (y - py) ** 2 >= SELF_RADIUS ** 2
                   # the dark frame of an elite's health bar looks like a grey skull
-                  and not any(abs(x - ex) < 85 and abs(y - ey - ELITE_BODY_ABOVE_BAR) < 18
-                              for ex, ey in out.elites)]
+                  and not any(abs(x - ex) < 85 * size and abs(y - ey - _body_offset(size)) < 18
+                              for ex, ey, size in out.elites)]
         return out
 
     @staticmethod
-    def _elites(hsv: np.ndarray) -> list[tuple[int, int]]:
-        """Elites carry a health bar (dark frame ~130 px wide, red fill from the left)
-        below the sprite; normal enemies have none. Black-box analysis showed most
-        deaths are an elite walking into the player, so they need their own handling."""
+    def _elites(hsv: np.ndarray) -> list[tuple[int, int, float]]:
+        """Elites and bosses carry a health bar (red fill from the left, a 2-3 px
+        dark band above and below it, then a grey border) below the sprite; normal
+        enemies have none. Black-box analysis showed most deaths are an elite or
+        boss walking into the player, so they need their own handling."""
         red = cv2.inRange(hsv, (0, 120, 90), (8, 255, 255)) | cv2.inRange(
             hsv, (170, 120, 90), (180, 255, 255))
         red[:ELITE_BAR_TOP] = 0
@@ -213,13 +220,20 @@ class Vision:
             x, y, w, h, area = (int(v) for v in stats[i])
             if not (2 <= h <= 12 and w >= 24 and w >= 4 * h and area >= 0.6 * w * h):
                 continue
-            value = hsv[..., 2]  # the frame around the fill is dark
-            above, below = value[max(0, y - 4):y, x:x + w], value[y + h:y + h + 4, x:x + w]
+            value = hsv[..., 2]
+            above, below = value[max(0, y - 3):y, x:x + w], value[y + h:y + h + 3, x:x + w]
             if not above.size or not below.size:
                 continue
-            if (above <= 60).mean() < 0.5 or (below <= 60).mean() < 0.5:
+            # Darkest pixel per column within 3 px: the band is only 2 px in some bars.
+            if (above.min(axis=0) <= 60).mean() < 0.5 or (below.min(axis=0) <= 60).mean() < 0.5:
                 continue  # a red streak (blood, effects), not a framed bar
-            out.append((x + ELITE_BAR_WIDTH // 2, y - ELITE_BODY_ABOVE_BAR))
+            # The empty (dark) part of the bar continues right of the fill.
+            row = value[y + h // 2, x + w + 3:x + w + 400]
+            light = np.nonzero(row > 60)[0]
+            empty = int(light[0]) if light.size else int(row.size)
+            length = w + 3 + empty if empty >= 5 else w
+            size = max(1.0, length / ELITE_BAR_WIDTH)
+            out.append((x + length // 2, y - _body_offset(size), round(size, 2)))
         return out
 
     @staticmethod
