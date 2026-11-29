@@ -86,6 +86,15 @@ MEMORY_CELL = 24                  # px, grid of the stuck-place memory
 MEMORY_SECONDS = 90.0
 
 
+# Score parts and how the overlay/log names a decision dominated by each.
+PLAN_LABELS = {
+    "chest": "get chest", "xp": "collect XP", "engage": "engage enemies",
+    "ring": "close in on elite", "enemies": "avoid enemies", "elite": "avoid elite",
+    "escape": "escape through gap", "dodge": "dodge charge", "walls": "avoid walls",
+    "other": "",
+}
+
+
 @dataclass
 class Decision:
     direction: str
@@ -95,6 +104,8 @@ class Decision:
     engage: tuple[int, int] | None = None  # enemy being kept at engage distance
     encirclement: float = 0.0            # 0 = open space, 1 = surrounded
     chest: tuple[int, int] | None = None  # marked chest being walked to
+    ring: tuple[tuple[int, int], float] | None = None  # elite kept at this distance
+    plan: str = ""                        # what the decision is mainly about
 
 
 class MotionTracker:
@@ -155,6 +166,7 @@ class Steering:
         self._chest_since: float | None = None
         self._chest_seen = 0.0
         self._chest_ignore_until = 0.0
+        self.parts: dict[str, dict[str, float]] = {}  # direction -> score parts
         # Elite tracking (world coordinates) to estimate how fast each one comes.
         self._elite_prev: list[tuple[float, float, float, float]] = []  # wx, wy, t, approach
         self.elite_approach: list[float] = []  # px/s towards us, per current elite
@@ -312,9 +324,11 @@ class Steering:
                encircle: float, free: list[bool], now: float,
                chest: tuple[int, int] | None = None,
                ring: tuple[tuple[int, int], float] | None = None) -> float:
+        """Score of moving in direction ``name``; its parts (what pulls or pushes
+        which way) are kept in self.parts[name] to explain the decision."""
         dx, dy = DIRECTIONS[name]
         px, py = PLAYER_POS
-        total = 0.0
+        parts = dict.fromkeys(PLAN_LABELS, 0.0)
         engage_distance = ENGAGE_DISTANCE + ENGAGE_BACKOFF * encircle
         engage_weight = (ENGAGE_WEIGHT_WITH_XP if target is not None or chest is not None
                          else ENGAGE_WEIGHT)
@@ -324,30 +338,30 @@ class Steering:
             for ex, ey, area in objs.enemies:
                 d = math.hypot(ex - qx, ey - qy)
                 weight = min(area / 400.0, 3.0)  # bigger blobs = bigger/more enemies
-                total -= caution * weight * _danger(d)
+                parts["enemies"] -= caution * weight * _danger(d)
                 if ahead == LOOKAHEAD[-1] and d < CROWD_RADIUS:
-                    total -= CROWD_WEIGHT * weight
+                    parts["enemies"] -= CROWD_WEIGHT * weight
             for i, (ex, ey, size) in enumerate(objs.elites):
                 d = math.hypot(ex - qx, ey - qy)
                 inner = _elite_inner(size, self._approach(i))
-                total -= caution * ELITE_WEIGHT * (inner / max(d, 20.0)) ** 6
+                parts["elite"] -= caution * ELITE_WEIGHT * (inner / max(d, 20.0)) ** 6
             if ring is not None:
                 (rx, ry), ring_distance = ring
                 r0 = abs(math.hypot(rx - px, ry - py) - ring_distance)
                 r1 = abs(math.hypot(rx - qx, ry - qy) - ring_distance)
-                total += ELITE_ENGAGE_WEIGHT * (1.0 - encircle) * (r0 - r1) / ahead
+                parts["ring"] += ELITE_ENGAGE_WEIGHT * (1.0 - encircle) * (r0 - r1) / ahead
             if target is not None:
                 d0 = math.hypot(target[0] - px, target[1] - py)
                 d1 = math.hypot(target[0] - qx, target[1] - qy)
-                total += TARGET_WEIGHT * (d0 - d1) / ahead
+                parts["xp"] += TARGET_WEIGHT * (d0 - d1) / ahead
             if chest is not None:
                 c0 = math.hypot(chest[0] - px, chest[1] - py)
                 c1 = math.hypot(chest[0] - qx, chest[1] - qy)
-                total += CHEST_WEIGHT * (c0 - c1) / ahead
+                parts["chest"] += CHEST_WEIGHT * (c0 - c1) / ahead
             if engage is not None and engage_weight > 0:
                 e0 = abs(math.hypot(engage[0] - px, engage[1] - py) - engage_distance)
                 e1 = abs(math.hypot(engage[0] - qx, engage[1] - qy) - engage_distance)
-                total += engage_weight * (e0 - e1) / ahead
+                parts["engage"] += engage_weight * (e0 - e1) / ahead
         if dx or dy:
             # A charging elite: step sideways out of its line rather than back.
             for i, (ex, ey, size) in enumerate(objs.elites):
@@ -355,27 +369,39 @@ class Steering:
                 if speed >= ELITE_CHARGE_SPEED:  # the faster, the more sideways
                     d = math.hypot(px - ex, py - ey) or 1.0
                     ux, uy = (px - ex) / d, (py - ey) / d
-                    total += (DODGE_WEIGHT * min(3.0, speed / ELITE_CHARGE_SPEED)
-                              * abs(dx * uy - dy * ux))
+                    parts["dodge"] += (DODGE_WEIGHT * min(3.0, speed / ELITE_CHARGE_SPEED)
+                                       * abs(dx * uy - dy * ux))
             # Escape routes: the more surrounded, the more a free gap is worth.
             s = _sector_of(dx, dy)
             gap = free[s] + 0.5 * (free[(s - 1) % SECTORS] + free[(s + 1) % SECTORS])
-            total += ESCAPE_WEIGHT * encircle * gap / 2.0
+            parts["escape"] += ESCAPE_WEIGHT * encircle * gap / 2.0
         else:
             # Don't stand still (common advice): a small cost always, a big one
             # when an enemy is about to reach us.
-            total -= 0.3
+            parts["other"] -= 0.3
             if any(math.hypot(ex - px, ey - py) < SAFE_DISTANCE * 1.5
                    for ex, ey, _ in objs.enemies) or any(
                     math.hypot(ex - px, ey - py) < _elite_inner(size) + 40.0
                     for ex, ey, size in objs.elites):
-                total -= 1.0
+                parts["other"] -= 1.0
         if name == self.previous and name != "stay":  # don't let idling become sticky
-            total += CONTINUITY
+            parts["other"] += CONTINUITY
         if name in blocked:
-            total -= BLOCKED_PENALTY
-        total -= WALL_PENALTY * self.wall_ahead(objs, dx, dy, now)
-        return total
+            parts["walls"] -= BLOCKED_PENALTY
+        parts["walls"] -= WALL_PENALTY * self.wall_ahead(objs, dx, dy, now)
+        self.parts[name] = parts
+        return sum(parts.values())
+
+    def _plan(self, best: str) -> str:
+        """Why this direction: the part that favours it most over the average
+        alternative (e.g. "get chest", "avoid elite")."""
+        if best == "stay":
+            return "hold position"
+        others = [self.parts[n] for n in DIRECTIONS if n != best]
+        gains = {k: self.parts[best][k] - sum(o[k] for o in others) / len(others)
+                 for k in PLAN_LABELS if k != "other"}
+        key = max(gains, key=gains.__getitem__)
+        return PLAN_LABELS[key] if gains[key] > 0.05 else "roam"
 
     def decide(self, objs: Objects, now: float | None = None,
                health: float | None = None) -> Decision:
@@ -411,7 +437,9 @@ class Steering:
                   for name in DIRECTIONS}
         best = max(scores, key=scores.__getitem__)
         self.previous = best
+        plan = self._plan(best)
         nearest = min(
             (math.hypot(ex - px, ey - py) for ex, ey, _ in objs.enemies), default=math.inf
         )
-        return Decision(best, scores[best], nearest, target, engage, encircle, chest)
+        return Decision(best, scores[best], nearest, target, engage, encircle, chest,
+                        ring, plan)

@@ -225,3 +225,11 @@ def test_own_gun_is_not_an_enemy(vision: Vision) -> None:
     assert vision.objects(img).enemies == []
     img[py - 20:py + 20, px + 150:px + 190] = gun  # a real enemy further out
     assert len(vision.objects(img).enemies) == 1
+
+
+def test_decision_explains_itself() -> None:
+    px, py = PLAYER_POS
+    assert Steering().decide(Objects(chests=[(px + 300, py)])).plan == "get chest"
+    assert Steering().decide(Objects(enemies=[(px + 60, py, 800)])).plan == "avoid enemies"
+    assert Steering().decide(Objects(elites=[(px + 400, py, 1.0)]),
+                             health=1.0).plan == "close in on elite"

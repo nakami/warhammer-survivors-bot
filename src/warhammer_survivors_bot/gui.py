@@ -13,6 +13,7 @@ from warhammer_survivors_bot import __version__, risk, runstate, window
 from warhammer_survivors_bot.bot import Bot
 from warhammer_survivors_bot.gui_charts import LiveChart
 from warhammer_survivors_bot.learning import LEARNING_FILE, Learner
+from warhammer_survivors_bot.overlay import GameOverlay
 from warhammer_survivors_bot.runlog import RunHistory
 from warhammer_survivors_bot.settings import LABELS, Settings
 
@@ -178,6 +179,8 @@ class App:
 
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self._poll)
+        self._overlay = GameOverlay(root)
+        root.after(100, self._draw_overlay)
 
     def _refresh_learning(self) -> None:
         try:
@@ -349,6 +352,17 @@ class App:
         self.log.insert("end", line + "\n")
         self.log.see("end")
         self.log.configure(state="disabled")
+
+    def _draw_overlay(self) -> None:
+        try:
+            if self.settings.show_overlay and self.bot.running:
+                self._overlay.show(self.bot.view)
+            else:
+                self._overlay.hide()
+        except (tk.TclError, OSError) as exc:  # never let drawing break the window
+            self._append(f"Overlay error: {exc}")
+            self.settings.show_overlay = False
+        self.root.after(100, self._draw_overlay)
 
     def _poll(self) -> None:
         latest_status = None

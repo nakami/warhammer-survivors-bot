@@ -1,0 +1,171 @@
+"""A transparent, click-through window over the game showing what the bot sees
+and intends: elites/bosses with the ring it keeps them in, chests, the XP and
+engage targets, the chosen direction and a short plan ("get chest", ...).
+
+The window is *owned* by the game window, so Windows keeps it directly above
+the game and below every other window: it never covers other applications.
+The bot captures the game window itself, so the overlay does not disturb what
+the bot sees.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import math
+import tkinter as tk
+
+from warhammer_survivors_bot import window
+from warhammer_survivors_bot.steering import DIRECTIONS
+from warhammer_survivors_bot.vision import PLAYER_POS, REFERENCE_SIZE
+
+_user32 = ctypes.WinDLL("user32", use_last_error=True)
+_user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
+_user32.GetWindowLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int]
+_user32.SetWindowLongPtrW.restype = ctypes.c_ssize_t
+_user32.SetWindowLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
+_user32.GetWindow.restype = ctypes.c_void_p
+_user32.GetWindow.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+_user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+                                 ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+
+GWL_EXSTYLE = -20
+GW_HWNDPREV = 3                  # the window directly above in the z-order
+HWND_TOP = 0
+SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x0001, 0x0002, 0x0010
+GWLP_HWNDPARENT = -8
+WS_EX_LAYERED = 0x00080000
+WS_EX_TRANSPARENT = 0x00000020   # mouse clicks pass through
+WS_EX_TOOLWINDOW = 0x00000080    # no taskbar button
+WS_EX_NOACTIVATE = 0x08000000    # never takes focus
+
+KEY = "#ff00fe"  # transparent colour (never drawn otherwise)
+# Colours: bright and distinct on the brown/pink ground.
+ELITE, RING, CHEST, XP, ENGAGE, ARROW, TEXT = (
+    "#ff3030", "#ff9a3c", "#3cff6a", "#ffe23c", "#ff7ad9", "#40e0ff", "#ffffff")
+
+
+class GameOverlay:
+    def __init__(self, root: tk.Tk) -> None:
+        self.top = tk.Toplevel(root)
+        self.top.overrideredirect(True)
+        self.top.configure(bg=KEY)
+        self.top.attributes("-transparentcolor", KEY)
+        self.canvas = tk.Canvas(self.top, bg=KEY, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.top.withdraw()
+        self._styled = False
+        self._owner: int | None = None
+        self._geometry = ""
+
+    def _hwnd(self) -> int:
+        self.top.update_idletasks()
+        return int(self.top.wm_frame(), 16)
+
+    def _attach(self, game: int) -> None:
+        hwnd = self._hwnd()
+        if not self._styled:
+            ex = _user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+            _user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED | WS_EX_TRANSPARENT
+                                      | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
+            self._styled = True
+        if self._owner != game:
+            _user32.SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, game)
+            self._owner = game
+        # Sit directly above the game in the z-order: whatever covers the game
+        # (an editor, a browser) then covers the overlay too.
+        above = _user32.GetWindow(game, GW_HWNDPREV)
+        if above != hwnd:
+            _user32.SetWindowPos(hwnd, above or HWND_TOP, 0, 0, 0, 0,
+                                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+
+    def hide(self) -> None:
+        if self.top.state() != "withdrawn":
+            self.top.withdraw()
+
+    def show(self, view: dict | None) -> None:
+        """Draw ``view`` (from Bot.view) over the game, or hide when there is none."""
+        game = window.find_window() if view else None
+        if not view or game is None or _user32.IsIconic(game):
+            self.hide()
+            return
+        rect = window.client_rect(game)
+        geometry = f"{rect.width}x{rect.height}+{rect.left}+{rect.top}"
+        if geometry != self._geometry:
+            self.top.geometry(geometry)
+            self._geometry = geometry
+        if self.top.state() == "withdrawn":
+            self.top.deiconify()
+        self._attach(game)
+        self._draw(view, rect.width / REFERENCE_SIZE[0], rect.height / REFERENCE_SIZE[1])
+
+    def _draw(self, v: dict, sx: float, sy: float) -> None:
+        c = self.canvas
+        c.delete("all")
+        P = lambda x, y: (x * sx, y * sy)  # noqa: E731  game pixels -> window pixels
+        px, py = P(*PLAYER_POS)
+
+        for x, y in v.get("enemies", []):
+            ex, ey = P(x, y)
+            c.create_oval(ex - 3, ey - 3, ex + 3, ey + 3, outline=ENGAGE, width=1)
+        ring = v.get("ring")
+        if ring:
+            (rx, ry), dist = ring
+            rx, ry = P(rx, ry)
+            r = dist * sx
+            c.create_oval(rx - r, ry - r, rx + r, ry + r, outline=RING, width=2, dash=(6, 6))
+        for x, y, size in v.get("elites", []):
+            ex, ey = P(x, y)
+            r = 55 * size * sx
+            c.create_oval(ex - r, ey - r, ex + r, ey + r, outline=ELITE, width=3)
+            speed = ""
+            for (ax, ay), approach in v.get("elite_speed", []):
+                if (ax, ay) == (x, y) and approach > 60:
+                    speed = f"  {approach:.0f} px/s"
+            c.create_text(ex, ey - r - 12, text=("BOSS" if size >= 1.8 else "ELITE") + speed,
+                          fill=ELITE, font=("Segoe UI", 11, "bold"))
+        for x, y in v.get("chests", []):
+            cx, cy = P(x, y)
+            chosen = v.get("chest") == (x, y)
+            c.create_rectangle(cx - 34, cy - 28, cx + 34, cy + 28, outline=CHEST,
+                               width=4 if chosen else 2)
+        target = v.get("xp_target")
+        if target:
+            tx, ty = P(*target)
+            c.create_line(px, py, tx, ty, fill=XP, dash=(4, 6))
+            c.create_oval(tx - 14, ty - 14, tx + 14, ty + 14, outline=XP, width=2)
+        if v.get("chest"):
+            cx, cy = P(*v["chest"])
+            c.create_line(px, py, cx, cy, fill=CHEST, width=2, dash=(8, 4))
+        engage = v.get("engage")
+        if engage:
+            ex, ey = P(*engage)
+            c.create_oval(ex - 18, ey - 18, ex + 18, ey + 18, outline=ENGAGE, width=2)
+
+        dx, dy = DIRECTIONS.get(v.get("direction", "stay"), (0.0, 0.0))
+        if dx or dy:
+            c.create_line(px, py, px + dx * 110 * sx, py + dy * 110 * sy, fill=ARROW,
+                          width=5, arrow="last", arrowshape=(18, 22, 8))
+        else:
+            c.create_oval(px - 10, py - 10, px + 10, py + 10, outline=ARROW, width=3)
+        label = v.get("plan") or v.get("direction", "")
+        _shadow_text(c, px, py + 75 * sy, label, ARROW, 14)
+        risk = v.get("risk")
+        if risk is not None:
+            _shadow_text(c, 24, 130 * sy, f"{v.get('mood_label', '')}: risk {risk:.0%}"
+                         + (f"   surrounded {v['encircle']:.0%}" if v.get("encircle") else ""),
+                         TEXT, 12, anchor="w")
+
+
+def _shadow_text(c: tk.Canvas, x: float, y: float, text: str, fill: str, size: int,
+                 anchor: str = "center") -> None:
+    """Text with a dark outline, readable on any ground."""
+    font = ("Segoe UI", size, "bold")
+    for ox, oy in ((-1, -1), (1, -1), (-1, 1), (1, 1), (0, 2)):
+        c.create_text(x + ox, y + oy, text=text, fill="#101010", font=font, anchor=anchor)
+    c.create_text(x, y, text=text, fill=fill, font=font, anchor=anchor)
+
+
+def visible_enemies(enemies, radius: float = 320.0) -> list[tuple[int, int]]:
+    """Enemy blobs worth marking (the near ones; the screen has up to ~150)."""
+    px, py = PLAYER_POS
+    return [(x, y) for x, y, _ in enemies if math.hypot(x - px, y - py) < radius]

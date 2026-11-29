@@ -46,6 +46,12 @@ python -m warhammer_survivors_bot          # --start: press Start right away; --
   touching them, keeps a wide berth around **elites** (recognised by their own
   health bar), collects XP, and walks to **chests** the game marks with a
   green "V".
+- **Overlay** (checkbox, on by default): a transparent, click-through layer on
+  the game window shows what the bot sees and intends: elites/bosses (red) with
+  the ring it keeps them in (dashed), chests (green), the XP target (yellow), the
+  enemy it engages (pink), its direction (arrow) and what the move is mainly
+  about ("get chest", "avoid elite", "close in on elite", ...). It stays directly
+  above the game, so windows covering the game cover it too.
 - **Situation** shows the bot's own risk assessment as a mood emoji, a word and
   a bar: relaxed, focused, tense, danger, critical (plus game over and not in a
   run). The risk combines how close the nearest enemy is (damage happens below

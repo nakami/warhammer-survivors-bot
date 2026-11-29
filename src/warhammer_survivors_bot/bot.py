@@ -54,6 +54,8 @@ class Bot:
         # Spend all affordable coins at the next shop visit only, whatever the
         # 'buy enhancements' setting says; switches itself off afterwards.
         self.buy_once = False
+        # What the bot sees and intends this frame (for the overlay); None outside runs.
+        self.view: dict | None = None
         # Who started this bot; shown by the control window ("control window"
         # for its own runs, anything else is displayed as a test/script run).
         self.source = source
@@ -375,6 +377,8 @@ class Bot:
                     self._log(f"{screen.value}: {reason}; leaving this screen to you.")
                     told_waiting.add(screen)
 
+            if screen != Screen.IN_RUN:
+                self.view = None
             if ctl.moving and (screen != Screen.IN_RUN or not s.move):
                 ctl.release()
 
@@ -389,6 +393,19 @@ class Bot:
                 risk_level = 0.7 * risk_level + 0.3 * risk.assess(
                     objs, decision.encirclement, hp)
                 mood = risk.mood(risk_level)
+                px_, py_ = PLAYER_POS
+                self.view = {  # replaced as a whole: safe to read from the UI thread
+                    "enemies": [(x, y) for x, y, _ in objs.enemies
+                                if (x - px_) ** 2 + (y - py_) ** 2 < 320 ** 2],
+                    "elites": list(objs.elites), "chests": list(objs.chests),
+                    "elite_speed": list(zip([(x, y) for x, y, _ in objs.elites],
+                                             steering.elite_approach)),
+                    "xp_target": decision.target, "chest": decision.chest,
+                    "engage": decision.engage, "ring": decision.ring,
+                    "direction": decision.direction, "plan": decision.plan,
+                    "risk": risk_level, "mood_label": mood[1],
+                    "encircle": decision.encirclement,
+                }
                 if (s.learning_mode or s.record_test_data) and now - last_box > 0.5:
                     # Full resolution: elite health bars and outlines blur at half size.
                     ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])
@@ -416,7 +433,7 @@ class Bot:
                               f"surr {decision.encirclement:.0%}"
                               + (f"  ELITE x{len(objs.elites)}" if objs.elites else "")
                               + ("  BOSS" if any(e[2] >= 1.8 for e in objs.elites) else "")
-                              + ("  -> chest" if decision.chest else "")
+                              + (f"  [{decision.plan}]" if decision.plan else "")
                               + (f"  wall: {blocked}" if blocked else ""))
                     last_report = now
                 if tel is not None:
