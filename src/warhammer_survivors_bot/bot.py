@@ -492,12 +492,9 @@ class Bot:
             elif (screen == Screen.ENHANCEMENTS and (s.buy_enhancements or self.buy_once)
                     and not shop_done):
                 if shop_pending is not None:
-                    # Only count a purchase once the item's rank squares changed.
+                    # Only count a purchase once the coin counter changed.
                     name, before, t_buy = shop_pending
-                    r, c = enhance.POSITION[name]
-                    # One extra filled rank square changes the patch by ~1.25 on
-                    # average; an untouched cell stays at exactly 0.
-                    changed = cv2.absdiff(enhance.ranks_patch(img, r, c), before).mean() > 0.5
+                    changed = cv2.absdiff(enhance.coins_patch(img), before).mean() > 0.5
                     if changed:
                         shop_bought += 1
                         self._log(f"Enhancements: bought a rank of {name}.")
@@ -525,7 +522,7 @@ class Bot:
                                         enhance.center(target.row, target.col))
                         last_action = now
                     else:
-                        before = enhance.ranks_patch(img, target.row, target.col).copy()
+                        before = enhance.coins_patch(img).copy()
                         ctl.buy_rank()
                         shop_pending = (target.name, before, now)
                         last_action = now

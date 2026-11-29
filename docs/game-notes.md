@@ -89,8 +89,9 @@ Observations gathered by playing the game through the bot's own interface
 - D-pad moves the selection; RB (keyboard E) buys a rank, LB (Q) removes one.
 - After every purchase **all** prices rise (e.g. buying Strength for 416 made
   Wounds go from 416 to 438), so the screen has to be re-read each time.
-- A bought rank fills one more square: about 1.25 mean pixel difference over
-  the cell's rank area, untouched cells stay at 0.
+- Purchases are confirmed by the coin counter (top right) changing.
+- An enhancement toggled off (X) shows a red "Inactive" banner instead of its
+  rank squares; the bot never toggles it.
 
 ## Screen flow
 

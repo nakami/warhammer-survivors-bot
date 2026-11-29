@@ -52,10 +52,10 @@ def center(row: int, col: int) -> tuple[int, int]:
     return COLS[col], ROW_TOPS[row] + 100
 
 
-def ranks_patch(img: np.ndarray, row: int, col: int) -> np.ndarray:
-    """The rank squares of a cell (changes when a rank is bought)."""
-    cx, top = COLS[col], ROW_TOPS[row]
-    return img[top + 160:top + 210, cx - 70:cx + 70]
+def coins_patch(img: np.ndarray) -> np.ndarray:
+    """The coin counter (top right). It changes with every purchase, whichever
+    cell was bought (an "Inactive" cell, for one, hides its rank squares)."""
+    return img[25:68, 1640:1800]
 
 
 def read(img: np.ndarray) -> Shop:
