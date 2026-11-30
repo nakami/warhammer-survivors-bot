@@ -108,8 +108,17 @@ FOLLOWER_STEP = 70.0      # px a tracked blob may move between frames
 FOLLOWER_SIZE = 60.0      # px around a follower's blob that belong to it
 FOLLOWER_APPROACH = 50.0  # px closer than when first seen: an approaching enemy
 FOLLOWER_SEARCH = 300     # px around the player searched for known followers
-FOLLOWER_MATCH = 0.5      # follower-free frames score <= 0.44, followers 0.5-1.0
-FOLLOWER_HOLD = 1.0       # s a follower's last position is kept when not matched
+# Looks (3 poses each): searched around the player at most every
+# FOLLOWER_GLOBAL_EVERY s, one look at a time; once found, only near the last
+# position (cheap). On 1,100 recorded frames real followers in other poses
+# scored 0.34-0.6 and other things up to ~0.4, so a look is taken only when a
+# level-up card announced a follower (portrait on the card) or the map has
+# one anyway, and in a new place only at a higher score than when tracking.
+FOLLOWER_MATCH = 0.55     # first sighting
+FOLLOWER_TRACK = 0.45     # near the last position
+FOLLOWER_HOLD = 0.5       # s a follower's last position is kept when not matched
+FOLLOWER_GLOBAL_EVERY = 0.4
+FOLLOWER_LOCAL = 50       # px around the last box searched when tracking
 
 
 @dataclass(frozen=True)
@@ -207,16 +216,18 @@ def profile_for(mission: str | None) -> MapProfile:
     return PROFILES.get(mission or "", BASTION)
 
 
-def _load_followers() -> list[np.ndarray]:
-    """Known followers' looks (head and torso crops), each also mirrored."""
+def _load_followers() -> dict[str, list[np.ndarray]]:
+    """Known followers' looks (head and torso crops, several poses), each also
+    mirrored, at half resolution; grouped by name (``ranger_0.png`` -> ranger)."""
     root = resources.files("warhammer_survivors_bot") / "templates" / "followers"
-    out = []
+    out: dict[str, list[np.ndarray]] = {}
     if root.is_dir():
         for item in sorted(root.iterdir(), key=lambda i: i.name):
             if item.name.endswith(".png"):
                 img = cv2.imdecode(np.frombuffer(item.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
                 img = cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-                out += [img, cv2.flip(img, 1)]  # matched at half resolution (speed)
+                name = item.name[:-4].rsplit("_", 1)[0]
+                out.setdefault(name, []).extend([img, cv2.flip(img, 1)])
     return out
 
 
@@ -358,9 +369,12 @@ class Vision:
         # die in the aura or close in; followers stick around at their distance.
         # Tracks: [x, y, first seen, last seen, distance when first seen]
         self._near_tracks: list[list[float]] = []
-        self._follower_templates = _load_followers()
-        self._follower_box: tuple[int, int, int, int] | None = None
-        self._follower_seen = 0.0
+        self._follower_looks = _load_followers()
+        self._follower_tracks: dict[str, tuple[tuple[int, int, int, int], float]] = {}
+        self._follower_turn = 0
+        self._follower_search_t = 0.0
+        # Followers announced by level-up cards this run (set by the bot).
+        self.followers_expected = 0
         self._kernel = np.ones((3, 3), np.uint8)
         self._scenery: dict[str, np.ndarray | None] = {}
 
@@ -464,31 +478,54 @@ class Vision:
 
     def reset_tracks(self) -> None:
         self._near_tracks = []
-        self._follower_box = None
+        self._follower_tracks = {}
 
     def _followers_by_look(self, img: np.ndarray) -> list[tuple[int, int, int, int]]:
-        """Followers with a known look (templates/followers/*.png, both facings),
-        searched near the player; the last position is kept ~1 s when missed."""
+        """Boxes around followers with a known look (templates/followers/)."""
+        want = self.followers_expected or (1 if self.profile.follower_looks else 0)
+        if not self._follower_looks or not want:
+            return []
         now = time.monotonic()
-        if self._follower_templates and self.profile.follower_looks:
+
+        def match(name: str, x0: int, y0: int, x1: int, y1: int):
+            x0, y0 = max(0, x0), max(0, y0)
+            region = cv2.resize(img[y0:y1, x0:x1], None, fx=0.5, fy=0.5,
+                                interpolation=cv2.INTER_AREA)
+            best = (0.0, None)
+            for tpl in self._follower_looks[name]:
+                if region.shape[0] < tpl.shape[0] or region.shape[1] < tpl.shape[1]:
+                    continue
+                _, score, _, (x, y) = cv2.minMaxLoc(
+                    cv2.matchTemplate(region, tpl, cv2.TM_CCOEFF_NORMED))
+                if score > best[0]:
+                    h, w = tpl.shape[:2]
+                    # The template covers head and torso: widen to the whole sprite.
+                    fx, fy = x0 + 2 * x, y0 + 2 * y
+                    best = (score, (fx - 15, fy - 10, fx + 2 * w + 15, fy + 2 * h + 40))
+            return best
+
+        # Known followers: only near where they were.
+        for name, (box, seen) in list(self._follower_tracks.items()):
+            m = FOLLOWER_LOCAL
+            score, found = match(name, box[0] + 15 - m, box[1] + 10 - m,
+                                 box[2] - 15 + m, box[3] - 40 + m)
+            if score >= FOLLOWER_TRACK:
+                self._follower_tracks[name] = (found, now)
+            elif now - seen > FOLLOWER_HOLD:
+                del self._follower_tracks[name]
+        # Missing ones: one look at a time, around the player, now and then.
+        missing = [n for n in self._follower_looks if n not in self._follower_tracks]
+        if (len(self._follower_tracks) < want and missing
+                and now - self._follower_search_t >= FOLLOWER_GLOBAL_EVERY):
+            self._follower_search_t = now
+            name = missing[self._follower_turn % len(missing)]
+            self._follower_turn += 1
             px, py = PLAYER_POS
-            x0, y0 = px - FOLLOWER_SEARCH, py - FOLLOWER_SEARCH
-            region = img[y0:py + FOLLOWER_SEARCH, x0:px + FOLLOWER_SEARCH]
-            region = cv2.resize(region, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-            best, where, size = 0.0, None, (0, 0)
-            for tpl in self._follower_templates:
-                score_map = cv2.matchTemplate(region, tpl, cv2.TM_CCOEFF_NORMED)
-                _, score, _, loc = cv2.minMaxLoc(score_map)
-                if score > best:
-                    best, where, size = score, loc, (2 * tpl.shape[1], 2 * tpl.shape[0])
-            if best >= FOLLOWER_MATCH and where is not None:
-                x, y = 2 * where[0] + x0, 2 * where[1] + y0  # half-resolution search
-                # The template covers head and torso: widen to the whole sprite.
-                self._follower_box = (x - 40, y - 20, x + size[0] + 40, y + size[1] + 50)
-                self._follower_seen = now
-        if self._follower_box is not None and now - self._follower_seen < FOLLOWER_HOLD:
-            return [self._follower_box]
-        return []
+            score, found = match(name, px - FOLLOWER_SEARCH, py - FOLLOWER_SEARCH,
+                                 px + FOLLOWER_SEARCH, py + FOLLOWER_SEARCH)
+            if score >= FOLLOWER_MATCH:
+                self._follower_tracks[name] = (found, now)
+        return [box for box, _ in self._follower_tracks.values()]
 
     def _drop_followers(self, enemies: list[tuple[int, int, int]],
                         now: float | None = None) -> list[tuple[int, int, int]]:

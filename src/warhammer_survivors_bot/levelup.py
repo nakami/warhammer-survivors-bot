@@ -40,6 +40,7 @@ class Card:
     is_weapon: bool
     is_main: bool = False  # the starting weapon (same icon as the first weapon slot)
     evolves: bool = False  # the passive the starting weapon needs to evolve
+    follower: bool = False  # a new weapon carried by a follower (portrait next to the icon)
 
     @property
     def kind(self) -> str:
@@ -88,9 +89,16 @@ def read(img: np.ndarray, universe: str = WH40K) -> LevelUp:
         is_main = bool(main is not None and _icon_match(main, img, cx) >= MAIN_MATCH)
         evolves = any(_icon_match(f, img, cx) >= EVOLVE_MATCH for f in _evolve_features())
         cards.append(Card(i, bool(is_new), bool(is_weapon or is_main) and not evolves,
-                          is_main, evolves))
+                          is_main, evolves, has_follower(gray, cx)))
     return LevelUp(cards, int(_occupied(gray, _WEAPON_SLOTS)),
                    int(_occupied(gray, _PASSIVE_SLOTS)))
+
+
+def has_follower(gray: np.ndarray, cx: int) -> bool:
+    """Weapons carried by a follower (Boltstorm Pistol, Tempest Axes, Lasgun, ...)
+    show the follower's portrait left of the icon when first offered. On 5,600
+    recorded cards that spot varied by <= 5 (plain card) or >= 45 (portrait)."""
+    return float(gray[455:490, cx - 80:cx - 54].std()) > 25
 
 
 def highlighted(img: np.ndarray, universe: str = WH40K) -> int | None:

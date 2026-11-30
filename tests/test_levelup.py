@@ -77,3 +77,14 @@ def test_main_weapon_first_then_the_evolution_passive() -> None:
     assert choose(state).index == 2
     state = LevelUp([Card(0, False, True), Card(1, True, False, evolves=True)], 2, 1)
     assert choose(state).index == 1
+
+
+def test_follower_portrait_next_to_the_icon() -> None:
+    import numpy as np
+    from warhammer_survivors_bot import levelup
+
+    gray = np.full((1080, 1920), 40, np.uint8)        # plain card background
+    cx = levelup.CARD_CENTERS[1][0]
+    assert not levelup.has_follower(gray, cx)
+    gray[455:490:2, cx - 80:cx - 54] = 200            # a portrait: lots of contrast
+    assert levelup.has_follower(gray, cx)

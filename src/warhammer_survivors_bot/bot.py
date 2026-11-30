@@ -385,6 +385,7 @@ class Bot:
                     run_started = now
                     steering.reset()  # new run: forget remembered walls etc.
                     vision.reset_tracks()
+                    vision.followers_expected = 0
                     risk_meter.reset()
                     vision.profile = profile_for(self.mission or s.mission)
                     steering.corridor = vision.profile.corridor
@@ -595,6 +596,10 @@ class Bot:
                                       f"{index + 1}"
                                       + (f" ({card.kind})." if card else " (fallback)."))
                             told_waiting.add(screen)
+                            if card is not None and card.follower:
+                                vision.followers_expected += 1
+                                self._log(f"Level up: this weapon brings a follower "
+                                          f"({vision.followers_expected} expected now).")
                         ctl.select_card(index, levelup.highlighted(img, vision.universe or WH40K),
                                         levelup.CARD_CENTERS)
                         last_action = now
