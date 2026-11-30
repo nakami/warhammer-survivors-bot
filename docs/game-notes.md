@@ -11,6 +11,12 @@ Observations gathered by playing the game through the bot's own interface
   folder), so the bot matches on title **and** process name.
 - Currently windowed, client area 1920x1080. All coordinates below are relative
   to the client area at that resolution.
+- In-game options for clean vision (set 2026-11-30, baseline change):
+  Gameplay > Damage Numbers off; Display > Reduce Flashing VFX, Disable blood
+  and Reduce Screen Shake on. Options open with Y on the main menu.
+- Turning the monitor off can leave the game rendering 1912x1049 inside its
+  1920x1080 client (white band at the bottom and right, UI shifted). Resizing
+  the window by 1 px and back makes it render at full size again.
 
 ## Input
 
