@@ -142,6 +142,8 @@ class Bot:
             cv2.circle(vis, (ex, ey), int(60 * size), (0, 0, 255), 4)
         for cx, cy in objs.chests:
             cv2.rectangle(vis, (cx - 35, cy - 30), (cx + 35, cy + 30), (0, 255, 0), 3)
+        for x0, y0, x1, y1 in objs.followers:
+            cv2.rectangle(vis, (x0, y0), (x1, y1), (0, 255, 255), 3)
         if decision.target:
             cv2.circle(vis, decision.target, 16, (0, 255, 0), 3)
         px, py = PLAYER_POS
