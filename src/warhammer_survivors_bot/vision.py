@@ -178,7 +178,7 @@ SKRAPPA_SPILL = MapProfile(
     xp_min_area=80,
     xp_max_aspect=1.6,
     corridor="horizontal",  # tree walls along the top and bottom
-    follower_looks=True,    # the golden warrior
+    follower_looks=True,    # the gunslinger (gold armour, flaming hair) is common here
     # The archer follower's golden armour passes as a goblin shield; its dark
     # blue cloak is unique on this map.
     friend=(((104, 120, 40), (122, 255, 200)),),
@@ -240,6 +240,16 @@ def _grey_frame(hsv: np.ndarray, x: int, w: int, *row_sets: range) -> bool:
                 if np.median(line[:, 2]) >= 65 and np.median(line[:, 1]) <= 45:
                     return True
     return False
+
+
+def _overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
+    """Intersection over the smaller box's area."""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return 0.0
+    small = min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))
+    return w * h / max(1, small)
 
 
 def _inside(p: tuple[float, float], box: tuple[int, int, int, int]) -> bool:
@@ -523,7 +533,9 @@ class Vision:
             px, py = PLAYER_POS
             score, found = match(name, px - FOLLOWER_SEARCH, py - FOLLOWER_SEARCH,
                                  px + FOLLOWER_SEARCH, py + FOLLOWER_SEARCH)
-            if score >= FOLLOWER_MATCH:
+            # Not one already tracked under another look (same spot).
+            if score >= FOLLOWER_MATCH and not any(
+                    _overlap(found, box) > 0.5 for box, _ in self._follower_tracks.values()):
                 self._follower_tracks[name] = (found, now)
         return [box for box, _ in self._follower_tracks.values()]
 
