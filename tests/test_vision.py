@@ -376,3 +376,13 @@ def test_shrunk_render_is_recognised() -> None:
     img[1049:] = 255  # the game drew 1912x1049 inside its 1920x1080 window
     img[:, 1912:] = 255
     assert window.render_shrunk(img)
+
+
+def test_sliding_along_a_wall_marks_that_side() -> None:
+    steering = Steering()
+    steering.previous = "up-right"
+    for i in range(8):  # moving up at full diagonal speed, right stalled: wall on the right
+        steering.record_motion((0.3, -14.0), now=300.0 + i * 0.1)
+    assert "right" in steering.blocked(now=300.8)
+    assert "up" not in steering.blocked(now=300.8)
+    assert steering.wall_ahead(Objects(), 1.0, 0.0, now=305.0) > 0.5

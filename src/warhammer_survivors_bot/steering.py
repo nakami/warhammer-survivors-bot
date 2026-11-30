@@ -125,6 +125,10 @@ STUCK_SECONDS = 0.25
 # bunker wall for 5 s while an elite hit it: below this it counts as stuck.
 STUCK_SPEED = 50.0                # px/s along the intended direction
 CREEP_SECONDS = 0.75              # creeping this long counts as stuck (17x in 80 min of play)
+# Moving diagonally into a wall, the character slides along it: one axis moves,
+# the other barely does. That side is then a wall (27x in 2 h of play).
+SLIDE_SECONDS = 0.4
+AXIS_NAMES = {("x", 1): "right", ("x", -1): "left", ("y", 1): "down", ("y", -1): "up"}
 WALL_PENALTY = 6.0
 # Corridor maps (MapProfile.corridor): the edges above and below run along the
 # whole map. Their height (world y) is learned from wall rows spanning the view
@@ -217,6 +221,7 @@ class Steering:
         self._stuck_since: float | None = None
         self._last_motion_t: float | None = None
         self._creep_since: float | None = None
+        self._slide_since: dict[str, float | None] = {"x": None, "y": None}
         self.motion = MotionTracker()
         self.last_shift: tuple[float, float] | None = None  # player motion, last frame
         self.world = [0.0, 0.0]  # integrated player position (px since run start)
@@ -258,6 +263,7 @@ class Steering:
             self._stuck_since = None
             return
         dx, dy = DIRECTIONS[self.previous]
+        self._check_slide(shift, dx, dy, dt, now)
         progress = shift[0] * dx + shift[1] * dy  # px moved along intended direction
         creeping = bool(dt and 0 < dt < 0.5 and 1.0 <= progress < STUCK_SPEED * dt)
         if creeping:
@@ -276,6 +282,31 @@ class Steering:
                 self._stuck_since = None
         else:
             self._stuck_since = None
+
+    def _check_slide(self, shift: tuple[float, float], dx: float, dy: float,
+                     dt: float | None, now: float) -> None:
+        """Diagonal move where one axis keeps going and the other stalls: a wall on that side."""
+        if not (dx and dy and dt and 0 < dt < 0.5):
+            self._slide_since = {"x": None, "y": None}
+            return
+        speed = {"x": shift[0] * math.copysign(1, dx), "y": shift[1] * math.copysign(1, dy)}
+        wanted = {"x": abs(dx), "y": abs(dy)}
+        for axis, other in (("x", "y"), ("y", "x")):
+            stalled = speed[axis] < STUCK_SPEED * wanted[axis] * dt
+            sliding = speed[other] >= STUCK_SPEED * wanted[other] * dt
+            if not (stalled and sliding):
+                self._slide_since[axis] = None
+                continue
+            since = self._slide_since[axis] = self._slide_since[axis] or now
+            if now - since > SLIDE_SECONDS:
+                sign = int(math.copysign(1, dx if axis == "x" else dy))
+                self._blocked[AXIS_NAMES[(axis, sign)]] = now + BLOCKED_SECONDS
+                self._remember_obstacle(sign if axis == "x" else 0.0,
+                                        sign if axis == "y" else 0.0, now)
+                if axis == "y" and self.corridor == "horizontal":
+                    self._set_edge("top" if sign < 0 else "bottom",
+                                   self.world[1] + FEET_OFFSET + sign * 30.0)
+                self._slide_since[axis] = None
 
     def _cell(self, wx: float, wy: float) -> tuple[int, int]:
         return int(wx // MEMORY_CELL), int(wy // MEMORY_CELL)
