@@ -160,7 +160,23 @@ SKRAPPA_SPILL = MapProfile(
     # blue cloak is unique on this map.
     friend=(((104, 120, 40), (122, 255, 200)),),
 )
-PROFILES = {p.name: p for p in (BASTION, SKRAPPA_SPILL)}
+# The Great Parch (Age of Sigmar): red-brown rats on grey stone. A large
+# orange-brown companion walks next to the player (hue ~16 vs ~2 for rats);
+# big green crystals are obstacles. Grey skulls are greyer and lighter than
+# the stone (saturation <= 15, brightness 85-147 vs 19-32 / 44-68).
+GREAT_PARCH = MapProfile(
+    "The Great Parch",
+    enemy=(((0, 55, 45), (8, 200, 175)), ((174, 55, 45), (180, 200, 175))),
+    ground=(((105, 10, 35), (155, 45, 85)),),
+    wall=(((55, 120, 90), (90, 255, 255)),),
+    self_box=(905, 390, 1015, 570),
+    xp_grey=((0, 0, 75), (180, 16, 165)),
+    xp_min_area=60,
+    xp_max_aspect=1.6,
+    friend=(((8, 45, 40), (25, 200, 240)),),
+    friend_min_area=3000,   # the companion ~6,700 px; a rat at most ~1,800
+)
+PROFILES = {p.name: p for p in (BASTION, SKRAPPA_SPILL, GREAT_PARCH)}
 
 
 def profile_for(mission: str | None) -> MapProfile:
@@ -436,6 +452,7 @@ class Vision:
             mask |= cv2.inRange(hsv, lo, hi)
         for x0, y0, x1, y1 in _IGNORE:
             mask[y0:y1, x0:x1] = 0
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
         n, _, stats, _ = cv2.connectedComponentsWithStats(mask)
         boxes = []
         for i in range(1, n):

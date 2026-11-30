@@ -23,7 +23,7 @@ ROWS: dict[str, dict[str, int]] = {
     AOS: {"The Great Parch": 0, "Skrappa Spill": 1},
 }
 # Maps the vision is tuned for (colours of ground, enemies and pickups).
-TUNED = {"Imperial Bastion", "Skrappa Spill"}
+TUNED = {"Imperial Bastion", "Skrappa Spill", "The Great Parch"}
 DEFAULT = "Imperial Bastion"
 
 _TITLE_GREEN = ((45, 150, 150), (85, 255, 255))
