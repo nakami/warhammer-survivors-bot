@@ -235,6 +235,22 @@ class Objects:
     chests: list[tuple[int, int]] = field(default_factory=list)
     # Walls/buildings at 1/OBSTACLE_SCALE resolution (uint8, 255 = blocked), if computed.
     obstacles: np.ndarray | None = None
+    # Boxes (x0, y0, x1, y1) around recognised followers (not enemies).
+    followers: list[tuple[int, int, int, int]] = field(default_factory=list)
+
+    def wall_outlines(self, min_area: int = 30) -> list[list[tuple[int, int]]]:
+        """Simplified outlines of the obstacle areas in screen pixels (for display)."""
+        if self.obstacles is None:
+            return []
+        contours, _ = cv2.findContours(self.obstacles, cv2.RETR_EXTERNAL,
+                                       cv2.CHAIN_APPROX_SIMPLE)
+        out = []
+        for c in contours:
+            if cv2.contourArea(c) < min_area:
+                continue
+            c = cv2.approxPolyDP(c, 1.5, True)
+            out.append([(int(x) * OBSTACLE_SCALE, int(y) * OBSTACLE_SCALE) for x, y in c[:, 0]])
+        return out
 
     def blocked_at(self, x: float, y: float, radius: int = 12) -> float:
         """Fraction of obstacle pixels in a small box around full-res (x, y)."""
@@ -310,6 +326,7 @@ class Vision:
         enemy = cv2.dilate(enemy, self._kernel, iterations=2)
         n, _, stats, cents = cv2.connectedComponentsWithStats(enemy)
         friends = self._friends(hsv) + self._followers_by_look(img)
+        out.followers = friends
         for i in range(1, n):
             area = int(stats[i, cv2.CC_STAT_AREA])
             x, y = int(cents[i][0]), int(cents[i][1])

@@ -44,6 +44,7 @@ WS_EX_NOACTIVATE = 0x08000000    # never takes focus
 KEY = "#ff00fe"  # transparent colour (never drawn otherwise)
 # Colours: bright and distinct on the brown/pink ground.
 ROUTE = "#b8ff3c"
+WALL, FOLLOWER = "#9a7cff", "#7cd7ff"
 ELITE, RING, CHEST, XP, ENGAGE, ARROW, TEXT = (
     "#ff3030", "#ff9a3c", "#3cff6a", "#ffe23c", "#ff7ad9", "#40e0ff", "#ffffff")
 
@@ -138,6 +139,19 @@ class GameOverlay:
         P = lambda x, y: ((x + ox) * sx, (y + oy) * sy)  # noqa: E731  game px -> window px
         px, py = PLAYER_POS[0] * sx, PLAYER_POS[1] * sy  # the player stays centred
 
+        for poly in v.get("walls", []):
+            pts = [coord for x, y in poly for coord in P(x, y)]
+            if len(pts) >= 6:
+                c.create_polygon(*pts, outline=WALL, fill=WALL, stipple="gray12", width=2)
+        for ey in v.get("edges", []):
+            _, sy_ = P(0, ey)
+            c.create_line(0, sy_, c.winfo_width(), sy_, fill=WALL, width=3, dash=(14, 8))
+        for x0, y0, x1, y1 in v.get("followers", []):
+            a, b = P(x0, y0)
+            c2, d = P(x1, y1)
+            c.create_rectangle(a, b, c2, d, outline=FOLLOWER, width=2, dash=(4, 4))
+            c.create_text(a + 4, b - 10, text="follower", fill=FOLLOWER, anchor="w",
+                          font=("Segoe UI", 9, "bold"))
         for x, y in v.get("enemies", []):
             ex, ey = P(x, y)
             c.create_oval(ex - 3, ey - 3, ex + 3, ey + 3, outline=ENGAGE, width=1)

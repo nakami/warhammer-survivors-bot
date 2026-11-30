@@ -452,6 +452,10 @@ class Bot:
                     "risk": risk_level, "mood_label": mood[1],
                     "encircle": decision.encirclement,
                     "route": steering.route,
+                    "walls": objs.wall_outlines(),
+                    "followers": list(objs.followers),
+                    # Learned corridor edges, as screen y (world y relative to the player).
+                    "edges": [e - steering.world[1] + PLAYER_POS[1] for e in steering.edges.values()],
                     # For drawing between frames: when it was seen, how the view moves.
                     "captured_at": captured_at, "camera_v": camera_v,
                 }
