@@ -130,6 +130,7 @@ class MapProfile:
     friend: tuple[Range, ...] = ()
     friend_min_area: int = 600
     enemy_min_area: int = 120          # smaller colour blobs are not enemies
+    follower_looks: bool = False       # search known followers' looks (costs ~15 ms)
 
 
 # Imperial Bastion: purple Tyranids on orange-brown ground and pink creep.
@@ -157,6 +158,7 @@ SKRAPPA_SPILL = MapProfile(
     xp_min_area=80,
     xp_max_aspect=1.6,
     corridor="horizontal",  # tree walls along the top and bottom
+    follower_looks=True,    # the golden warrior
     # The archer follower's golden armour passes as a goblin shield; its dark
     # blue cloak is unique on this map.
     friend=(((104, 120, 40), (122, 255, 200)),),
@@ -398,7 +400,7 @@ class Vision:
         """Followers with a known look (templates/followers/*.png, both facings),
         searched near the player; the last position is kept ~1 s when missed."""
         now = time.monotonic()
-        if self._follower_templates:
+        if self._follower_templates and self.profile.follower_looks:
             px, py = PLAYER_POS
             x0, y0 = px - FOLLOWER_SEARCH, py - FOLLOWER_SEARCH
             region = img[y0:py + FOLLOWER_SEARCH, x0:px + FOLLOWER_SEARCH]
@@ -479,6 +481,15 @@ class Vision:
         x0, y0, x1, y1 = PLAYER_BAR
         red[y0:y1, x0:x1] = 0
         red = cv2.morphologyEx(red, cv2.MORPH_CLOSE, np.ones((1, 5), np.uint8))
+        # Speed: only horizontal runs >= 24 px can be a bar; blood splatter and
+        # small red sprites (hundreds of blobs) are dropped before labelling.
+        runs = cv2.morphologyEx(red, cv2.MORPH_OPEN, np.ones((1, 24), np.uint8))
+        rows = np.flatnonzero(runs.any(axis=1))
+        if not len(rows):
+            return []
+        red[:max(0, rows[0] - 14)] = 0
+        red[rows[-1] + 15:] = 0
+        red = cv2.bitwise_and(red, cv2.dilate(runs, np.ones((15, 31), np.uint8)))
         n, _, stats, _ = cv2.connectedComponentsWithStats(red)
         out = []
         for i in range(1, n):
