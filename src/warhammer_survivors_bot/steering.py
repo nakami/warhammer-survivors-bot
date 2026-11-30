@@ -120,6 +120,11 @@ CONTINUITY = 0.25
 BLOCKED_PENALTY = 5.0
 BLOCKED_SECONDS = 2.0
 STUCK_SECONDS = 0.25
+# Walking speed is ~200 px/s. Against a wall the view can still creep a few px
+# per frame (sliding, being pushed), which once kept the bot pressing into a
+# bunker wall for 5 s while an elite hit it: below this it counts as stuck.
+STUCK_SPEED = 50.0                # px/s along the intended direction
+CREEP_SECONDS = 0.75              # creeping this long counts as stuck (17x in 80 min of play)
 WALL_PENALTY = 6.0
 # Corridor maps (MapProfile.corridor): the edges above and below run along the
 # whole map. Their height (world y) is learned from wall rows spanning the view
@@ -210,6 +215,8 @@ class Steering:
         self.previous = "stay"
         self._blocked: dict[str, float] = {}
         self._stuck_since: float | None = None
+        self._last_motion_t: float | None = None
+        self._creep_since: float | None = None
         self.motion = MotionTracker()
         self.last_shift: tuple[float, float] | None = None  # player motion, last frame
         self.world = [0.0, 0.0]  # integrated player position (px since run start)
@@ -245,14 +252,22 @@ class Steering:
         if math.hypot(*shift) < 80:  # ignore glitches (e.g. a screen transition)
             self.world[0] += shift[0]
             self.world[1] += shift[1]
+        dt = None if self._last_motion_t is None else now - self._last_motion_t
+        self._last_motion_t = now
         if self.previous == "stay":
             self._stuck_since = None
             return
         dx, dy = DIRECTIONS[self.previous]
         progress = shift[0] * dx + shift[1] * dy  # px moved along intended direction
-        if progress < 1.0:
+        creeping = bool(dt and 0 < dt < 0.5 and 1.0 <= progress < STUCK_SPEED * dt)
+        if creeping:
+            self._creep_since = self._creep_since or now
+        else:
+            self._creep_since = None
+        if progress < 1.0 or (creeping and now - self._creep_since > CREEP_SECONDS):
             self._stuck_since = self._stuck_since or now
-            if now - self._stuck_since > STUCK_SECONDS:
+            if creeping or now - self._stuck_since > STUCK_SECONDS:
+                self._creep_since = None
                 self._blocked[self.previous] = now + BLOCKED_SECONDS
                 self._remember_obstacle(dx, dy, now)
                 if self.corridor == "horizontal" and dy:

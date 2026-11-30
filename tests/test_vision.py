@@ -104,6 +104,22 @@ def test_wall_memory_blocks_a_direction_where_we_got_stuck() -> None:
     assert steering.wall_ahead(Objects(), -1.0, 0.0, now=105.0) == 0.0
 
 
+
+def test_creeping_along_a_wall_counts_as_stuck() -> None:
+    steering = Steering()
+    steering.previous = "up"
+    for i in range(6):  # 1 px per 0.1 s upwards: pressed against a wall (seen 12:44)
+        steering.record_motion((0.0, -1.2), now=200.0 + i * 0.1)
+    assert "up" not in steering.blocked(now=200.6)  # a short slowdown is fine
+    for i in range(6, 10):
+        steering.record_motion((0.0, -1.2), now=200.0 + i * 0.1)
+    assert "up" in steering.blocked(now=201.0)
+    walking = Steering()
+    walking.previous = "up"
+    for i in range(10):  # normal walking speed, ~200 px/s
+        walking.record_motion((0.0, -20.0), now=200.0 + i * 0.1)
+    assert "up" not in walking.blocked(now=201.0)
+
 def _bar(img: np.ndarray, x: int, y: int, fill: float = 1.0, width: int = 128) -> None:
     """Draw a health bar: dark frame, red fill from the left (BGR)."""
     img[y - 5:y + 9, x - 4:x + width + 4] = (20, 20, 20)
