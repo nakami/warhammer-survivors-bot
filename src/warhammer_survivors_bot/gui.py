@@ -60,6 +60,9 @@ class App:
         top.pack(fill="x")
         self.start_btn = ttk.Button(top, text="Start", command=self.start)
         self.start_btn.pack(side="left")
+        self.pause_btn = ttk.Button(top, text="Pause", command=self.toggle_pause,
+                                    state="disabled")
+        self.pause_btn.pack(side="left", padx=(6, 0))
         self.stop_btn = ttk.Button(top, text="Stop", command=self.stop, state="disabled")
         self.stop_btn.pack(side="left", padx=6)
         ttk.Label(top, text="Hotkey: F8 stops the bot").pack(side="right")
@@ -382,9 +385,19 @@ class App:
         self.bot.start()
         self.start_btn.configure(state="disabled")
         self.stop_btn.configure(state="normal")
+        self.pause_btn.configure(state="normal", text="Pause")
 
     def stop(self) -> None:
         self.bot.stop()
+
+    def toggle_pause(self) -> None:
+        """Pause: the bot pauses the game (in a run) and leaves the inputs to the player."""
+        if self.bot.paused:
+            self.bot.resume()
+            self.pause_btn.configure(text="Pause")
+        else:
+            self.bot.pause()
+            self.pause_btn.configure(text="Resume")
 
     def stop_external(self) -> None:
         if self._external_pid is not None:
@@ -508,6 +521,7 @@ class App:
             # Never start a second bot while a test run controls the game.
             self.start_btn.configure(state="disabled" if self._external_pid else "normal")
             self.stop_btn.configure(state="disabled")
+            self.pause_btn.configure(state="disabled", text="Pause")
         self.root.after(250, self._poll)
 
 

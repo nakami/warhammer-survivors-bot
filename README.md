@@ -30,6 +30,9 @@ python -m warhammer_survivors_bot          # --start: press Start right away; --
 
 - **Start** / **Stop** run the bot. **F8** also stops it. When it stops during
   a run, it pauses the game.
+- **Pause** holds the bot without stopping it: in a run it opens the game's
+  pause menu, and it hands keyboard and controller back to you. **Resume**
+  continues where it left off.
 - **Features** toggle parts of the bot while it runs (saved to `settings.json`):
   movement, level-up picks, opening wargear chests, starting the next run
   automatically, buying enhancements (off by default; see below), and

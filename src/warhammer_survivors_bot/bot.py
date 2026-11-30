@@ -76,6 +76,7 @@ class Bot:
         self._status = status
         self._debug_dir = debug_dir
         self._stop = threading.Event()
+        self._pause = threading.Event()  # set: hold still, game paused, inputs released
         self._thread: threading.Thread | None = None
         self._controller: Controller | None = None  # kept between runs (see Controller)
         self.controls: KeyboardMouse | Controller = KeyboardMouse(log)
@@ -89,11 +90,23 @@ class Bot:
         if self.running:
             return
         self._stop.clear()
+        self._pause.clear()
         self._thread = threading.Thread(target=self._run, name="bot", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:
         self._stop.set()
+
+    @property
+    def paused(self) -> bool:
+        return self._pause.is_set()
+
+    def pause(self) -> None:
+        """Hold still: pause the game (in a run) and hand the inputs back to the player."""
+        self._pause.set()
+
+    def resume(self) -> None:
+        self._pause.clear()
 
     def _select_controls(self) -> None:
         if self.settings.background_mode:
@@ -271,6 +284,7 @@ class Bot:
                 tel.write("t,hp,nearest,enemies,xp,direction,moved_x,moved_y,target_dist,"
                           "blocked,encircle,elites,nearest_elite,chest\n")
         beat_state = "starting"
+        holding = False  # paused from the control window
         shop_done = False          # finished buying for this shop visit
         shop_bought = 0
         shop_skip: set[str] = set()  # buying these had no effect
@@ -300,6 +314,28 @@ class Bot:
             if hwnd is None:
                 self._log("Game window disappeared.")
                 break
+            if self._pause.is_set():
+                if not holding:
+                    ctl.release()
+                    try:
+                        in_run = vision.screen(capturer.grab(hwnd))[0] == Screen.IN_RUN
+                    except CaptureError:
+                        in_run = False
+                    if in_run:
+                        ctl.pause()  # the game's own pause menu: nothing happens meanwhile
+                        time.sleep(0.3)
+                    ctl.close()  # remove the focus hook: the player's inputs work normally
+                    self._log("Paused" + (" (game paused)" if in_run else "")
+                              + "; press Resume to continue.")
+                    holding, beat_state = True, "paused"
+                    self._status({"state": "paused"})
+                time.sleep(0.2)
+                continue
+            if holding:
+                ctl.open()
+                holding = False
+                last_action = time.monotonic()
+                self._log("Resumed.")
             if ctl.needs_focus and not window.is_foreground(hwnd):
                 # Keyboard/mouse input would go to another application: wait.
                 if was_foreground:
