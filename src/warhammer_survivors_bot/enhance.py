@@ -69,7 +69,7 @@ def read(img: np.ndarray) -> Shop:
     for r, top in enumerate(ROW_TOPS):
         price_y = top + 137
         for c, cx in enumerate(COLS):
-            coin = gold[price_y - 14:price_y + 14, cx - 45:cx - 20].mean() / 255
+            coin = gold[price_y - 14:price_y + 14, cx - 45:cx - 30].mean() / 255
             is_red = red[price_y - 14:price_y + 14, cx - 15:cx + 40].mean() / 255
             banner = red[top + 175:top + 196, cx - 55:cx + 55].mean() / 255
             if banner >= 0.4:
