@@ -49,6 +49,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | | 2026-11-29 22:40 | Map dropdown and map selection | Needed: the game preselects newly unlocked maps |
 | | 2026-11-29 23:00 - 11-30 01:20 | Age of Sigmar: menus, universe switch, colour profiles for Skrappa Spill and The Great Parch, corridor edges, followers | Lorai runs still short (almost no upgrades there) |
 | 8 | 2026-11-30 01:30 | Steering for damage (enemies in the aura ring), escape routes, walls count as blocked, data-based risk display; level-ups: starting weapon first, then Bugman's Tankard (evolution) | Overnight: 26 runs, 15.5 min mean, 23.4 min best |
+| 9 | 2026-11-30 09:27 | Elites: ring only while they don't approach (lunges), extra berth around bosses; faster vision (about 10.5 decisions per second) | 4 runs, 16.9 min mean; elites still close at 3 of 4 deaths |
 
 ## Phases
 
@@ -61,6 +62,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | Baseline 2 (milestone 6) | 1 | 16.4 min |
 | Baseline 3 (milestone 7) | 3 | 16.9 min |
 | Damage focus, escape routes, wall awareness (milestone 8), overnight | 26 | 15.5 min (median 16.5) |
+| Elite lunges, boss berth, faster vision (milestone 9) | 4 | 16.9 min (median 17.3) |
 
 Few runs per phase after round 1: single runs vary by several minutes, so
 only large differences mean something.
@@ -76,6 +78,11 @@ only large differences mean something.
   and from being cornered in a bunker yard.
 - **Elites still kill**: 16 of the 26 overnight deaths had an elite or boss
   within 150 px in the last 3 s; ordinary enemies were rarely close.
+  After milestone 9 elites came close less often during play, but 3 of 4
+  deaths still had one within 90 px.
+- **Health reading flickers**: the health bar reading jumps by one pixel
+  (94.7 % / 93.4 %) many times a second, so the recorded hit counts since
+  milestone 9 (hundreds per run) are not real hits.
 - **The bot's own sprite**: twice the character's gun was mistaken for
   something else - first for XP (half of all XP targets), later for an enemy
   right next to the character. Fixing the second gave the jump to 23.5 min.
