@@ -366,3 +366,13 @@ def test_never_closes_in_on_a_boss_and_keeps_a_wide_berth() -> None:
     decision = steering.decide(Objects(elites=[(px + 330, py, 2.2)]), now=1.0, health=1.0)
     assert decision.ring is None
     assert "right" not in decision.direction
+
+
+def test_shrunk_render_is_recognised() -> None:
+    from warhammer_survivors_bot import window
+
+    img = np.full((1080, 1920, 3), (60, 110, 160), np.uint8)
+    assert not window.render_shrunk(img)
+    img[1049:] = 255  # the game drew 1912x1049 inside its 1920x1080 window
+    img[:, 1912:] = 255
+    assert window.render_shrunk(img)

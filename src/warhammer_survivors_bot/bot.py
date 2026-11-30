@@ -251,6 +251,7 @@ class Bot:
         last_run_frame = 0.0
         last_saved = 0.0
         hit_counter = risk.HitCounter()
+        last_resize = 0.0
         last_chest = -100.0
         learner: learning.Learner | None = None
         seen_menu = False          # a run started after a menu counts as "fresh"
@@ -320,6 +321,12 @@ class Bot:
                 self._status({"state": "cannot see game"})
                 self._log(f"Capture failed ({exc}); retrying.")
                 time.sleep(1.0)
+                continue
+            if window.render_shrunk(img) and time.monotonic() - last_resize > 10.0:
+                self._log("The game draws smaller than its window (after the monitor slept?); "
+                          "resizing it by 1 px and back.")
+                window.refresh_size(hwnd)
+                last_resize = time.monotonic()
                 continue
             screen, _ = vision.screen(img)
             now = time.monotonic()

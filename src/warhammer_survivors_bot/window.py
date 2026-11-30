@@ -107,3 +107,30 @@ def focus(hwnd: int) -> bool:
 
 def is_foreground(hwnd: int) -> bool:
     return user32.GetForegroundWindow() == hwnd
+
+
+def render_shrunk(img) -> bool:
+    """The game draws a smaller picture than its window (white band below and right).
+
+    Seen after the monitor went to sleep: 1912x1049 inside a 1920x1080 client,
+    with the whole UI shifted, so fixed screen positions miss."""
+    if img.shape[0] < 100 or img.shape[1] < 100:
+        return False
+    bottom = (img[-4:].min(axis=2) > 240).mean()
+    right = (img[:, -4:].min(axis=2) > 240).mean()
+    return bool(bottom > 0.9 and right > 0.9)
+
+
+def refresh_size(hwnd: int) -> None:
+    """Make the game redraw at its window size: 1 px narrower, then back.
+
+    Does not move, raise or activate the window."""
+    import time
+
+    r = wt.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(r))
+    w, h = r.right - r.left, r.bottom - r.top
+    flags = 0x0002 | 0x0004 | 0x0010  # SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+    user32.SetWindowPos(hwnd, 0, 0, 0, w - 1, h, flags)
+    time.sleep(0.3)
+    user32.SetWindowPos(hwnd, 0, 0, 0, w, h, flags)
