@@ -43,13 +43,18 @@ DIRECTIONS: dict[str, tuple[float, float]] = {
 }
 
 LOOKAHEAD = (40.0, 90.0, 160.0)   # px ahead the player is assumed to be
+# How much the danger at each lookahead point counts. A decision lasts ~0.1 s
+# (a few px of movement) and is revised constantly, so being 160 px further in
+# a direction is a mild warning, not a reason to never step towards a group
+# (which kept the bot out of its aura's reach).
+DANGER_DISCOUNT = {40.0: 1.0, 90.0: 0.35, 160.0: 0.08}
 CONTACT_DISTANCE = 80.0           # measured: damage only below this
 # Doing damage: the starting weapons (Amalia's Shield of Faith, Lorai's
 # Nebulous Sea-Fog) are auras. Prefer moves that bring many enemies into the
 # ring between contact range and the aura's edge (weighted by size).
 AURA_RADIUS = 150.0
 AURA_INNER = 95.0                 # closer than this is contact, not a hit
-DAMAGE_WEIGHT = 0.6               # per enemy brought into the ring (learned)
+DAMAGE_WEIGHT = 1.5               # per enemy brought into the ring (learned)
 DAMAGE_CAP = 10.0                 # enemy weight counted at most
 SAFE_DISTANCE = 105.0             # danger rises steeply below this
 ENGAGE_DISTANCE = 125.0           # preferred distance to the nearest enemy (open space)
@@ -164,7 +169,9 @@ class MotionTracker:
 
 def _danger(d: float) -> float:
     """Repulsion of one enemy at distance d: ~1 at SAFE_DISTANCE, steep below."""
-    return (SAFE_DISTANCE / max(d, 20.0)) ** 4
+    # Steep: hardly anything outside SAFE_DISTANCE (the aura ring must stay
+    # attractive), a lot inside it.
+    return (SAFE_DISTANCE / max(d, 20.0)) ** 8
 
 
 def _elite_inner(size: float, approach: float = 0.0) -> float:
@@ -387,7 +394,8 @@ class Steering:
             for ex, ey, area in objs.enemies:
                 d = math.hypot(ex - qx, ey - qy)
                 weight = min(area / 400.0, 3.0)  # bigger blobs = bigger/more enemies
-                parts["enemies"] -= caution * weight * _danger(d)
+                parts["enemies"] -= (caution * weight * _danger(d)
+                                     * DANGER_DISCOUNT.get(ahead, 1.0))
                 if ahead == LOOKAHEAD[-1] and d < CROWD_RADIUS:
                     parts["enemies"] -= CROWD_WEIGHT * weight
             for i, (ex, ey, size) in enumerate(objs.elites):
@@ -407,7 +415,7 @@ class Steering:
                 c0 = math.hypot(chest[0] - px, chest[1] - py)
                 c1 = math.hypot(chest[0] - qx, chest[1] - qy)
                 parts["chest"] += CHEST_WEIGHT * (c0 - c1) / ahead
-            if ahead == LOOKAHEAD[1] and DAMAGE_WEIGHT > 0:
+            if ahead == LOOKAHEAD[0] and DAMAGE_WEIGHT > 0:
                 parts["damage"] += DAMAGE_WEIGHT * (self._in_aura(objs, qx, qy)
                                                    - self._in_aura(objs, px, py))
             if engage is not None and engage_weight > 0:
@@ -431,7 +439,7 @@ class Steering:
             # Don't stand still (common advice): a small cost always, a big one
             # when an enemy is about to reach us.
             parts["other"] -= 0.3
-            if any(math.hypot(ex - px, ey - py) < SAFE_DISTANCE * 1.5
+            if any(math.hypot(ex - px, ey - py) < SAFE_DISTANCE
                    for ex, ey, _ in objs.enemies) or any(
                     math.hypot(ex - px, ey - py) < _elite_inner(size) + 40.0
                     for ex, ey, size in objs.elites):

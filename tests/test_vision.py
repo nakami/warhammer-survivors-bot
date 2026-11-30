@@ -284,7 +284,9 @@ def test_moves_out_of_a_pocket_at_the_wall_before_it_closes() -> None:
     # A pack closing in from the left and the lower left, open to the right.
     enemies = [(px - 200, py + 40, 600), (px - 180, py + 170, 600), (px - 60, py + 230, 600)]
     decision = Steering().decide(Objects(obstacles=walls, enemies=enemies), now=1.0, health=1.0)
-    assert decision.direction in ("right", "down-right")
+    # Not into the wall or the pack; stepping down towards the single enemy there
+    # (into aura range) is fine since damage became a main objective.
+    assert decision.direction in ("right", "down-right", "down")
 
 
 def test_moves_away_from_a_big_pack_early_and_keeps_going() -> None:
