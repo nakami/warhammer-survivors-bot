@@ -26,6 +26,7 @@ MILESTONES = [
     (5, "2026-11-29 19:45", "Boss detection"),
     (6, "2026-11-29 21:16", "Strength active + maxed"),
     (7, "2026-11-29 21:40", "Gun no longer an enemy, elite ring"),
+    (8, "2026-11-30 01:30", "Damage focus, escape routes"),
 ]
 
 # Reference palette (validated earlier for the control window's charts).

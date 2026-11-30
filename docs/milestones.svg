@@ -13,127 +13,207 @@
 <line x1="64" x2="936" y1="84.0" y2="84.0" stroke="#d8dee4" stroke-width="1"/>
 <text x="56" y="88.0" font-size="12" fill="#59636e" text-anchor="end">25</text>
 <text x="16" y="228.0" font-size="12" fill="#59636e" text-anchor="middle" transform="rotate(-90 16 228.0)">minutes survived</text>
-<text x="69.0" y="390" font-size="12" fill="#59636e" text-anchor="middle">1</text>
-<text x="168.0" y="390" font-size="12" fill="#59636e" text-anchor="middle">11</text>
-<text x="267.1" y="390" font-size="12" fill="#59636e" text-anchor="middle">21</text>
-<text x="366.2" y="390" font-size="12" fill="#59636e" text-anchor="middle">31</text>
-<text x="465.3" y="390" font-size="12" fill="#59636e" text-anchor="middle">41</text>
-<text x="564.4" y="390" font-size="12" fill="#59636e" text-anchor="middle">51</text>
-<text x="663.5" y="390" font-size="12" fill="#59636e" text-anchor="middle">61</text>
-<text x="762.6" y="390" font-size="12" fill="#59636e" text-anchor="middle">71</text>
-<text x="861.7" y="390" font-size="12" fill="#59636e" text-anchor="middle">81</text>
+<text x="66.8" y="390" font-size="12" fill="#59636e" text-anchor="middle">1</text>
+<text x="121.9" y="390" font-size="12" fill="#59636e" text-anchor="middle">11</text>
+<text x="177.1" y="390" font-size="12" fill="#59636e" text-anchor="middle">21</text>
+<text x="232.3" y="390" font-size="12" fill="#59636e" text-anchor="middle">31</text>
+<text x="287.5" y="390" font-size="12" fill="#59636e" text-anchor="middle">41</text>
+<text x="342.7" y="390" font-size="12" fill="#59636e" text-anchor="middle">51</text>
+<text x="397.9" y="390" font-size="12" fill="#59636e" text-anchor="middle">61</text>
+<text x="453.1" y="390" font-size="12" fill="#59636e" text-anchor="middle">71</text>
+<text x="508.3" y="390" font-size="12" fill="#59636e" text-anchor="middle">81</text>
+<text x="563.5" y="390" font-size="12" fill="#59636e" text-anchor="middle">91</text>
+<text x="618.7" y="390" font-size="12" fill="#59636e" text-anchor="middle">101</text>
+<text x="673.8" y="390" font-size="12" fill="#59636e" text-anchor="middle">111</text>
+<text x="729.0" y="390" font-size="12" fill="#59636e" text-anchor="middle">121</text>
+<text x="784.2" y="390" font-size="12" fill="#59636e" text-anchor="middle">131</text>
+<text x="839.4" y="390" font-size="12" fill="#59636e" text-anchor="middle">141</text>
+<text x="894.6" y="390" font-size="12" fill="#59636e" text-anchor="middle">151</text>
 <text x="500.0" y="410" font-size="12" fill="#59636e" text-anchor="middle">run number</text>
 <line x1="64.0" x2="64.0" y1="76" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
 <circle cx="64.0" cy="66" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
 <text x="64.0" y="70" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">1</text>
-<line x1="173.0" x2="173.0" y1="76" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
-<circle cx="173.0" cy="66" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
-<text x="173.0" y="70" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">2</text>
-<line x1="827.0" x2="827.0" y1="76" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
-<circle cx="827.0" cy="66" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
-<text x="827.0" y="70" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">3</text>
-<line x1="836.9" x2="836.9" y1="52" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
-<circle cx="836.9" cy="42" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
-<text x="836.9" y="46" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
-<line x1="846.8" x2="846.8" y1="28" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
-<circle cx="846.8" cy="18" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
-<text x="846.8" y="22" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">5</text>
-<line x1="906.3" x2="906.3" y1="76" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
-<circle cx="906.3" cy="66" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
-<text x="906.3" y="70" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">6</text>
-<line x1="916.2" x2="916.2" y1="52" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
-<circle cx="916.2" cy="42" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
-<text x="916.2" y="46" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">7</text>
-<path d="M64.0,275.7 L73.9,275.7 L73.9,229.0 L83.8,229.0 L83.8,229.0 L93.7,229.0 L93.7,229.0 L103.6,229.0 L103.6,229.0 L113.5,229.0 L113.5,229.0 L123.5,229.0 L123.5,229.0 L133.4,229.0 L133.4,229.0 L143.3,229.0 L143.3,229.0 L153.2,229.0 L153.2,229.0 L163.1,229.0 L163.1,229.0 L173.0,229.0 L173.0,226.9 L182.9,226.9 L182.9,226.9 L192.8,226.9 L192.8,226.9 L202.7,226.9 L202.7,226.9 L212.6,226.9 L212.6,226.9 L222.5,226.9 L222.5,226.9 L232.5,226.9 L232.5,226.9 L242.4,226.9 L242.4,226.9 L252.3,226.9 L252.3,212.6 L262.2,212.6 L262.2,212.6 L272.1,212.6 L272.1,212.6 L282.0,212.6 L282.0,212.6 L291.9,212.6 L291.9,212.6 L301.8,212.6 L301.8,212.6 L311.7,212.6 L311.7,212.6 L321.6,212.6 L321.6,212.6 L331.5,212.6 L331.5,212.6 L341.5,212.6 L341.5,212.6 L351.4,212.6 L351.4,212.6 L361.3,212.6 L361.3,212.6 L371.2,212.6 L371.2,212.6 L381.1,212.6 L381.1,212.6 L391.0,212.6 L391.0,212.6 L400.9,212.6 L400.9,212.6 L410.8,212.6 L410.8,212.6 L420.7,212.6 L420.7,212.6 L430.6,212.6 L430.6,212.6 L440.5,212.6 L440.5,212.6 L450.5,212.6 L450.5,212.6 L460.4,212.6 L460.4,212.6 L470.3,212.6 L470.3,212.6 L480.2,212.6 L480.2,212.6 L490.1,212.6 L490.1,212.6 L500.0,212.6 L500.0,212.6 L509.9,212.6 L509.9,212.6 L519.8,212.6 L519.8,212.6 L529.7,212.6 L529.7,212.6 L539.6,212.6 L539.6,212.6 L549.5,212.6 L549.5,212.6 L559.5,212.6 L559.5,212.6 L569.4,212.6 L569.4,196.3 L579.3,196.3 L579.3,196.3 L589.2,196.3 L589.2,196.3 L599.1,196.3 L599.1,196.3 L609.0,196.3 L609.0,196.3 L618.9,196.3 L618.9,196.3 L628.8,196.3 L628.8,196.3 L638.7,196.3 L638.7,196.3 L648.6,196.3 L648.6,196.3 L658.5,196.3 L658.5,196.3 L668.5,196.3 L668.5,196.3 L678.4,196.3 L678.4,196.3 L688.3,196.3 L688.3,196.3 L698.2,196.3 L698.2,196.3 L708.1,196.3 L708.1,196.3 L718.0,196.3 L718.0,196.3 L727.9,196.3 L727.9,196.3 L737.8,196.3 L737.8,196.3 L747.7,196.3 L747.7,196.3 L757.6,196.3 L757.6,196.3 L767.5,196.3 L767.5,196.3 L777.5,196.3 L777.5,196.3 L787.4,196.3 L787.4,196.3 L797.3,196.3 L797.3,196.3 L807.2,196.3 L807.2,196.3 L817.1,196.3 L817.1,196.3 L827.0,196.3 L827.0,196.3 L836.9,196.3 L836.9,184.7 L846.8,184.7 L846.8,184.7 L856.7,184.7 L856.7,179.0 L866.6,179.0 L866.6,179.0 L876.5,179.0 L876.5,179.0 L886.5,179.0 L886.5,179.0 L896.4,179.0 L896.4,179.0 L906.3,179.0 L906.3,179.0 L916.2,179.0 L916.2,179.0 L926.1,179.0 L926.1,101.0 L936.0,101.0" fill="none" stroke="#f47230" stroke-width="2"/>
-<text x="901.0" y="93.0" font-size="12" fill="#1f2328" text-anchor="end">record 23.5 min</text>
-<circle cx="69.0" cy="275.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 1: 8.4 min, level 14</title></circle>
-<circle cx="78.9" cy="229.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 2: 12.4 min, level 13</title></circle>
-<circle cx="88.8" cy="300.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 3: 6.2 min, level 7</title></circle>
-<circle cx="98.7" cy="298.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 4: 6.4 min, level 6</title></circle>
-<circle cx="108.6" cy="317.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 5: 4.7 min, level 7</title></circle>
-<circle cx="118.5" cy="319.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 6: 4.5 min, level 6</title></circle>
-<circle cx="128.4" cy="265.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 7: 9.2 min, level 8</title></circle>
-<circle cx="138.3" cy="242.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 8: 11.2 min, level 19</title></circle>
-<circle cx="148.2" cy="253.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 9: 10.3 min, level 15</title></circle>
-<circle cx="158.1" cy="252.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 10: 10.4 min, level 18</title></circle>
-<circle cx="168.0" cy="277.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 11: 8.2 min, level 14</title></circle>
-<circle cx="178.0" cy="226.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 12: 12.6 min, level 20</title></circle>
-<circle cx="187.9" cy="275.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 13: 8.3 min, level 8</title></circle>
-<circle cx="197.8" cy="246.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 14: 10.9 min, level 20</title></circle>
-<circle cx="207.7" cy="247.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 15: 10.8 min, level 15</title></circle>
-<circle cx="217.6" cy="242.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 16: 11.2 min, level 20</title></circle>
-<circle cx="227.5" cy="316.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 17: 4.8 min, level 4</title></circle>
-<circle cx="237.4" cy="239.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 18: 11.5 min, level 16</title></circle>
-<circle cx="247.3" cy="250.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 19: 10.5 min, level 10</title></circle>
-<circle cx="257.2" cy="212.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 20: 13.8 min, level 13</title></circle>
-<circle cx="267.1" cy="297.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 21: 6.5 min, level 6</title></circle>
-<circle cx="277.0" cy="322.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 22: 4.3 min, level 8</title></circle>
-<circle cx="287.0" cy="289.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 23: 7.2 min, level 9</title></circle>
-<circle cx="296.9" cy="302.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 24: 6.1 min, level 4</title></circle>
-<circle cx="306.8" cy="236.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 25: 11.7 min, level 9</title></circle>
-<circle cx="316.7" cy="292.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 26: 6.9 min, level 6</title></circle>
-<circle cx="326.6" cy="232.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 27: 12.1 min, level 12</title></circle>
-<circle cx="336.5" cy="253.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 28: 10.3 min, level 14</title></circle>
-<circle cx="346.4" cy="322.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 29: 4.3 min, level 6</title></circle>
-<circle cx="356.3" cy="271.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 30: 8.8 min, level 14</title></circle>
-<circle cx="366.2" cy="279.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 31: 8.1 min, level 4</title></circle>
-<circle cx="376.1" cy="306.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 32: 5.7 min, level 4</title></circle>
-<circle cx="386.0" cy="300.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 33: 6.2 min, level 6</title></circle>
-<circle cx="396.0" cy="275.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 34: 8.4 min, level 8</title></circle>
-<circle cx="405.9" cy="277.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 35: 8.2 min, level 6</title></circle>
-<circle cx="415.8" cy="254.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 36: 10.2 min, level 16</title></circle>
-<circle cx="425.7" cy="273.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 37: 8.5 min, level 7</title></circle>
-<circle cx="435.6" cy="244.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 38: 11.1 min, level 11</title></circle>
-<circle cx="445.5" cy="265.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 39: 9.2 min, level 10</title></circle>
-<circle cx="455.4" cy="243.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 40: 11.1 min, level 7</title></circle>
-<circle cx="465.3" cy="263.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 41: 9.4 min, level 12</title></circle>
-<circle cx="475.2" cy="319.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 42: 4.5 min, level 5</title></circle>
-<circle cx="485.1" cy="297.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 43: 6.4 min, level 9</title></circle>
-<circle cx="495.0" cy="323.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 44: 4.2 min, level 4</title></circle>
-<circle cx="505.0" cy="275.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 45: 8.4 min, level 8</title></circle>
-<circle cx="514.9" cy="239.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 46: 11.5 min, level 19</title></circle>
-<circle cx="524.8" cy="277.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 47: 8.2 min, level 14</title></circle>
-<circle cx="534.7" cy="300.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 48: 6.2 min, level 10</title></circle>
-<circle cx="544.6" cy="297.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 49: 6.5 min, level 4</title></circle>
-<circle cx="554.5" cy="269.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 50: 8.9 min, level 5</title></circle>
-<circle cx="564.4" cy="286.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 51: 7.4 min, level 14</title></circle>
-<circle cx="574.3" cy="196.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 52: 15.3 min, level 26</title></circle>
-<circle cx="584.2" cy="270.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 53: 8.8 min, level 8</title></circle>
-<circle cx="594.1" cy="268.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 54: 9.0 min, level 9</title></circle>
-<circle cx="604.0" cy="243.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 55: 11.1 min, level 19</title></circle>
-<circle cx="614.0" cy="252.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 56: 10.4 min, level 19</title></circle>
-<circle cx="623.9" cy="292.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 57: 6.9 min, level 9</title></circle>
-<circle cx="633.8" cy="300.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 58: 6.2 min, level 8</title></circle>
-<circle cx="643.7" cy="301.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 59: 6.1 min, level 8</title></circle>
-<circle cx="653.6" cy="236.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 60: 11.7 min, level 17</title></circle>
-<circle cx="663.5" cy="339.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 61: 2.8 min, level 5</title></circle>
-<circle cx="673.4" cy="274.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 62: 8.5 min, level 16</title></circle>
-<circle cx="683.3" cy="286.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 63: 7.4 min, level 11</title></circle>
-<circle cx="693.2" cy="197.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 64: 15.2 min, level 28</title></circle>
-<circle cx="703.1" cy="197.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 65: 15.2 min, level 21</title></circle>
-<circle cx="713.0" cy="255.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 66: 10.2 min, level 18</title></circle>
-<circle cx="723.0" cy="291.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 67: 7.0 min, level 5</title></circle>
-<circle cx="732.9" cy="232.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 68: 12.1 min, level 14</title></circle>
-<circle cx="742.8" cy="267.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 69: 9.1 min, level 10</title></circle>
-<circle cx="752.7" cy="269.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 70: 8.9 min, level 14</title></circle>
-<circle cx="762.6" cy="233.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 71: 12.1 min, level 9</title></circle>
-<circle cx="772.5" cy="254.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 72: 10.2 min, level 7</title></circle>
-<circle cx="782.4" cy="317.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 73: 4.7 min, level 7</title></circle>
-<circle cx="792.3" cy="278.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 74: 8.1 min, level 11</title></circle>
-<circle cx="802.2" cy="276.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 75: 8.3 min, level 9</title></circle>
-<circle cx="812.1" cy="238.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 76: 11.6 min, level 9</title></circle>
-<circle cx="822.0" cy="297.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 77: 6.5 min, level 7</title></circle>
-<circle cx="832.0" cy="215.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 78: 13.6 min, level 21</title></circle>
-<circle cx="841.9" cy="184.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 79: 16.3 min, level 28</title></circle>
-<circle cx="851.8" cy="271.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 80: 8.7 min, level 13</title></circle>
-<circle cx="861.7" cy="179.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 81: 16.8 min, level 27</title></circle>
-<circle cx="871.6" cy="216.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 82: 13.5 min, level 16</title></circle>
-<circle cx="881.5" cy="273.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 83: 8.5 min, level 15</title></circle>
-<circle cx="891.4" cy="181.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 84: 16.6 min, level 26</title></circle>
-<circle cx="901.3" cy="179.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 85: 16.7 min, level 26</title></circle>
-<circle cx="911.2" cy="183.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 86: 16.4 min, level 26</title></circle>
-<circle cx="921.1" cy="238.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 87: 11.6 min, level 21</title></circle>
-<circle cx="931.0" cy="101.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 88: 23.5 min, level 40</title></circle>
+<line x1="124.7" x2="124.7" y1="76" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="124.7" cy="66" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
+<text x="124.7" y="70" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">2</text>
+<line x1="489.0" x2="489.0" y1="76" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="489.0" cy="66" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
+<text x="489.0" y="70" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">3</text>
+<line x1="494.5" x2="494.5" y1="52" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="494.5" cy="42" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
+<text x="494.5" y="46" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">4</text>
+<line x1="500.0" x2="500.0" y1="28" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="500.0" cy="18" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
+<text x="500.0" y="22" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">5</text>
+<line x1="533.1" x2="533.1" y1="76" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="533.1" cy="66" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
+<text x="533.1" y="70" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">6</text>
+<line x1="538.6" x2="538.6" y1="52" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="538.6" cy="42" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
+<text x="538.6" y="46" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">7</text>
+<line x1="781.5" x2="781.5" y1="76" y2="372" stroke="#59636e" stroke-width="1" stroke-dasharray="3 4"/>
+<circle cx="781.5" cy="66" r="10" fill="#ffffff" stroke="#59636e" stroke-width="1.5"/>
+<text x="781.5" y="70" font-size="11" fill="#1f2328" text-anchor="middle" font-weight="600">8</text>
+<path d="M64.0,275.7 L69.5,275.7 L69.5,229.0 L75.0,229.0 L75.0,229.0 L80.6,229.0 L80.6,229.0 L86.1,229.0 L86.1,229.0 L91.6,229.0 L91.6,229.0 L97.1,229.0 L97.1,229.0 L102.6,229.0 L102.6,229.0 L108.2,229.0 L108.2,229.0 L113.7,229.0 L113.7,229.0 L119.2,229.0 L119.2,229.0 L124.7,229.0 L124.7,226.9 L130.2,226.9 L130.2,226.9 L135.7,226.9 L135.7,226.9 L141.3,226.9 L141.3,226.9 L146.8,226.9 L146.8,226.9 L152.3,226.9 L152.3,226.9 L157.8,226.9 L157.8,226.9 L163.3,226.9 L163.3,226.9 L168.9,226.9 L168.9,212.6 L174.4,212.6 L174.4,212.6 L179.9,212.6 L179.9,212.6 L185.4,212.6 L185.4,212.6 L190.9,212.6 L190.9,212.6 L196.5,212.6 L196.5,212.6 L202.0,212.6 L202.0,212.6 L207.5,212.6 L207.5,212.6 L213.0,212.6 L213.0,212.6 L218.5,212.6 L218.5,212.6 L224.1,212.6 L224.1,212.6 L229.6,212.6 L229.6,212.6 L235.1,212.6 L235.1,212.6 L240.6,212.6 L240.6,212.6 L246.1,212.6 L246.1,212.6 L251.6,212.6 L251.6,212.6 L257.2,212.6 L257.2,212.6 L262.7,212.6 L262.7,212.6 L268.2,212.6 L268.2,212.6 L273.7,212.6 L273.7,212.6 L279.2,212.6 L279.2,212.6 L284.8,212.6 L284.8,212.6 L290.3,212.6 L290.3,212.6 L295.8,212.6 L295.8,212.6 L301.3,212.6 L301.3,212.6 L306.8,212.6 L306.8,212.6 L312.4,212.6 L312.4,212.6 L317.9,212.6 L317.9,212.6 L323.4,212.6 L323.4,212.6 L328.9,212.6 L328.9,212.6 L334.4,212.6 L334.4,212.6 L339.9,212.6 L339.9,212.6 L345.5,212.6 L345.5,196.3 L351.0,196.3 L351.0,196.3 L356.5,196.3 L356.5,196.3 L362.0,196.3 L362.0,196.3 L367.5,196.3 L367.5,196.3 L373.1,196.3 L373.1,196.3 L378.6,196.3 L378.6,196.3 L384.1,196.3 L384.1,196.3 L389.6,196.3 L389.6,196.3 L395.1,196.3 L395.1,196.3 L400.7,196.3 L400.7,196.3 L406.2,196.3 L406.2,196.3 L411.7,196.3 L411.7,196.3 L417.2,196.3 L417.2,196.3 L422.7,196.3 L422.7,196.3 L428.3,196.3 L428.3,196.3 L433.8,196.3 L433.8,196.3 L439.3,196.3 L439.3,196.3 L444.8,196.3 L444.8,196.3 L450.3,196.3 L450.3,196.3 L455.8,196.3 L455.8,196.3 L461.4,196.3 L461.4,196.3 L466.9,196.3 L466.9,196.3 L472.4,196.3 L472.4,196.3 L477.9,196.3 L477.9,196.3 L483.4,196.3 L483.4,196.3 L489.0,196.3 L489.0,196.3 L494.5,196.3 L494.5,184.7 L500.0,184.7 L500.0,184.7 L505.5,184.7 L505.5,179.0 L511.0,179.0 L511.0,179.0 L516.6,179.0 L516.6,179.0 L522.1,179.0 L522.1,179.0 L527.6,179.0 L527.6,179.0 L533.1,179.0 L533.1,179.0 L538.6,179.0 L538.6,179.0 L544.2,179.0 L544.2,101.0 L549.7,101.0 L549.7,101.0 L555.2,101.0 L555.2,101.0 L560.7,101.0 L560.7,101.0 L566.2,101.0 L566.2,101.0 L571.7,101.0 L571.7,101.0 L577.3,101.0 L577.3,101.0 L582.8,101.0 L582.8,101.0 L588.3,101.0 L588.3,101.0 L593.8,101.0 L593.8,101.0 L599.3,101.0 L599.3,101.0 L604.9,101.0 L604.9,101.0 L610.4,101.0 L610.4,101.0 L615.9,101.0 L615.9,101.0 L621.4,101.0 L621.4,101.0 L626.9,101.0 L626.9,101.0 L632.5,101.0 L632.5,101.0 L638.0,101.0 L638.0,101.0 L643.5,101.0 L643.5,101.0 L649.0,101.0 L649.0,101.0 L654.5,101.0 L654.5,101.0 L660.1,101.0 L660.1,101.0 L665.6,101.0 L665.6,101.0 L671.1,101.0 L671.1,101.0 L676.6,101.0 L676.6,101.0 L682.1,101.0 L682.1,101.0 L687.6,101.0 L687.6,101.0 L693.2,101.0 L693.2,101.0 L698.7,101.0 L698.7,101.0 L704.2,101.0 L704.2,101.0 L709.7,101.0 L709.7,101.0 L715.2,101.0 L715.2,101.0 L720.8,101.0 L720.8,101.0 L726.3,101.0 L726.3,101.0 L731.8,101.0 L731.8,101.0 L737.3,101.0 L737.3,101.0 L742.8,101.0 L742.8,101.0 L748.4,101.0 L748.4,101.0 L753.9,101.0 L753.9,101.0 L759.4,101.0 L759.4,101.0 L764.9,101.0 L764.9,101.0 L770.4,101.0 L770.4,101.0 L775.9,101.0 L775.9,101.0 L781.5,101.0 L781.5,101.0 L787.0,101.0 L787.0,101.0 L792.5,101.0 L792.5,101.0 L798.0,101.0 L798.0,101.0 L803.5,101.0 L803.5,101.0 L809.1,101.0 L809.1,101.0 L814.6,101.0 L814.6,101.0 L820.1,101.0 L820.1,101.0 L825.6,101.0 L825.6,101.0 L831.1,101.0 L831.1,101.0 L836.7,101.0 L836.7,101.0 L842.2,101.0 L842.2,101.0 L847.7,101.0 L847.7,101.0 L853.2,101.0 L853.2,101.0 L858.7,101.0 L858.7,101.0 L864.3,101.0 L864.3,101.0 L869.8,101.0 L869.8,101.0 L875.3,101.0 L875.3,101.0 L880.8,101.0 L880.8,101.0 L886.3,101.0 L886.3,101.0 L891.8,101.0 L891.8,101.0 L897.4,101.0 L897.4,101.0 L902.9,101.0 L902.9,101.0 L908.4,101.0 L908.4,101.0 L913.9,101.0 L913.9,101.0 L919.4,101.0 L919.4,101.0 L925.0,101.0 L925.0,101.0 L930.5,101.0 L930.5,101.0 L936.0,101.0" fill="none" stroke="#f47230" stroke-width="2"/>
+<text x="903.2" y="93.0" font-size="12" fill="#1f2328" text-anchor="end">record 23.5 min</text>
+<circle cx="66.8" cy="275.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 1: 8.4 min, level 14</title></circle>
+<circle cx="72.3" cy="229.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 2: 12.4 min, level 13</title></circle>
+<circle cx="77.8" cy="300.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 3: 6.2 min, level 7</title></circle>
+<circle cx="83.3" cy="298.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 4: 6.4 min, level 6</title></circle>
+<circle cx="88.8" cy="317.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 5: 4.7 min, level 7</title></circle>
+<circle cx="94.4" cy="319.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 6: 4.5 min, level 6</title></circle>
+<circle cx="99.9" cy="265.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 7: 9.2 min, level 8</title></circle>
+<circle cx="105.4" cy="242.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 8: 11.2 min, level 19</title></circle>
+<circle cx="110.9" cy="253.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 9: 10.3 min, level 15</title></circle>
+<circle cx="116.4" cy="252.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 10: 10.4 min, level 18</title></circle>
+<circle cx="121.9" cy="277.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 11: 8.2 min, level 14</title></circle>
+<circle cx="127.5" cy="226.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 12: 12.6 min, level 20</title></circle>
+<circle cx="133.0" cy="275.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 13: 8.3 min, level 8</title></circle>
+<circle cx="138.5" cy="246.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 14: 10.9 min, level 20</title></circle>
+<circle cx="144.0" cy="247.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 15: 10.8 min, level 15</title></circle>
+<circle cx="149.5" cy="242.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 16: 11.2 min, level 20</title></circle>
+<circle cx="155.1" cy="316.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 17: 4.8 min, level 4</title></circle>
+<circle cx="160.6" cy="239.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 18: 11.5 min, level 16</title></circle>
+<circle cx="166.1" cy="250.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 19: 10.5 min, level 10</title></circle>
+<circle cx="171.6" cy="212.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 20: 13.8 min, level 13</title></circle>
+<circle cx="177.1" cy="297.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 21: 6.5 min, level 6</title></circle>
+<circle cx="182.7" cy="322.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 22: 4.3 min, level 8</title></circle>
+<circle cx="188.2" cy="289.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 23: 7.2 min, level 9</title></circle>
+<circle cx="193.7" cy="302.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 24: 6.1 min, level 4</title></circle>
+<circle cx="199.2" cy="236.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 25: 11.7 min, level 9</title></circle>
+<circle cx="204.7" cy="292.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 26: 6.9 min, level 6</title></circle>
+<circle cx="210.3" cy="232.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 27: 12.1 min, level 12</title></circle>
+<circle cx="215.8" cy="253.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 28: 10.3 min, level 14</title></circle>
+<circle cx="221.3" cy="322.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 29: 4.3 min, level 6</title></circle>
+<circle cx="226.8" cy="271.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 30: 8.8 min, level 14</title></circle>
+<circle cx="232.3" cy="279.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 31: 8.1 min, level 4</title></circle>
+<circle cx="237.8" cy="306.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 32: 5.7 min, level 4</title></circle>
+<circle cx="243.4" cy="300.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 33: 6.2 min, level 6</title></circle>
+<circle cx="248.9" cy="275.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 34: 8.4 min, level 8</title></circle>
+<circle cx="254.4" cy="277.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 35: 8.2 min, level 6</title></circle>
+<circle cx="259.9" cy="254.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 36: 10.2 min, level 16</title></circle>
+<circle cx="265.4" cy="273.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 37: 8.5 min, level 7</title></circle>
+<circle cx="271.0" cy="244.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 38: 11.1 min, level 11</title></circle>
+<circle cx="276.5" cy="265.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 39: 9.2 min, level 10</title></circle>
+<circle cx="282.0" cy="243.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 40: 11.1 min, level 7</title></circle>
+<circle cx="287.5" cy="263.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 41: 9.4 min, level 12</title></circle>
+<circle cx="293.0" cy="319.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 42: 4.5 min, level 5</title></circle>
+<circle cx="298.6" cy="297.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 43: 6.4 min, level 9</title></circle>
+<circle cx="304.1" cy="323.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 44: 4.2 min, level 4</title></circle>
+<circle cx="309.6" cy="275.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 45: 8.4 min, level 8</title></circle>
+<circle cx="315.1" cy="239.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 46: 11.5 min, level 19</title></circle>
+<circle cx="320.6" cy="277.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 47: 8.2 min, level 14</title></circle>
+<circle cx="326.2" cy="300.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 48: 6.2 min, level 10</title></circle>
+<circle cx="331.7" cy="297.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 49: 6.5 min, level 4</title></circle>
+<circle cx="337.2" cy="269.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 50: 8.9 min, level 5</title></circle>
+<circle cx="342.7" cy="286.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 51: 7.4 min, level 14</title></circle>
+<circle cx="348.2" cy="196.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 52: 15.3 min, level 26</title></circle>
+<circle cx="353.7" cy="270.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 53: 8.8 min, level 8</title></circle>
+<circle cx="359.3" cy="268.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 54: 9.0 min, level 9</title></circle>
+<circle cx="364.8" cy="243.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 55: 11.1 min, level 19</title></circle>
+<circle cx="370.3" cy="252.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 56: 10.4 min, level 19</title></circle>
+<circle cx="375.8" cy="292.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 57: 6.9 min, level 9</title></circle>
+<circle cx="381.3" cy="300.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 58: 6.2 min, level 8</title></circle>
+<circle cx="386.9" cy="301.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 59: 6.1 min, level 8</title></circle>
+<circle cx="392.4" cy="236.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 60: 11.7 min, level 17</title></circle>
+<circle cx="397.9" cy="339.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 61: 2.8 min, level 5</title></circle>
+<circle cx="403.4" cy="274.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 62: 8.5 min, level 16</title></circle>
+<circle cx="408.9" cy="286.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 63: 7.4 min, level 11</title></circle>
+<circle cx="414.5" cy="197.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 64: 15.2 min, level 28</title></circle>
+<circle cx="420.0" cy="197.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 65: 15.2 min, level 21</title></circle>
+<circle cx="425.5" cy="255.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 66: 10.2 min, level 18</title></circle>
+<circle cx="431.0" cy="291.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 67: 7.0 min, level 5</title></circle>
+<circle cx="436.5" cy="232.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 68: 12.1 min, level 14</title></circle>
+<circle cx="442.1" cy="267.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 69: 9.1 min, level 10</title></circle>
+<circle cx="447.6" cy="269.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 70: 8.9 min, level 14</title></circle>
+<circle cx="453.1" cy="233.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 71: 12.1 min, level 9</title></circle>
+<circle cx="458.6" cy="254.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 72: 10.2 min, level 7</title></circle>
+<circle cx="464.1" cy="317.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 73: 4.7 min, level 7</title></circle>
+<circle cx="469.6" cy="278.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 74: 8.1 min, level 11</title></circle>
+<circle cx="475.2" cy="276.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 75: 8.3 min, level 9</title></circle>
+<circle cx="480.7" cy="238.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 76: 11.6 min, level 9</title></circle>
+<circle cx="486.2" cy="297.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 77: 6.5 min, level 7</title></circle>
+<circle cx="491.7" cy="215.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 78: 13.6 min, level 21</title></circle>
+<circle cx="497.2" cy="184.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 79: 16.3 min, level 28</title></circle>
+<circle cx="502.8" cy="271.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 80: 8.7 min, level 13</title></circle>
+<circle cx="508.3" cy="179.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 81: 16.8 min, level 27</title></circle>
+<circle cx="513.8" cy="216.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 82: 13.5 min, level 16</title></circle>
+<circle cx="519.3" cy="273.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 83: 8.5 min, level 15</title></circle>
+<circle cx="524.8" cy="181.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 84: 16.6 min, level 26</title></circle>
+<circle cx="530.4" cy="179.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 85: 16.7 min, level 26</title></circle>
+<circle cx="535.9" cy="183.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 86: 16.4 min, level 26</title></circle>
+<circle cx="541.4" cy="238.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 87: 11.6 min, level 21</title></circle>
+<circle cx="546.9" cy="101.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 88: 23.5 min, level 40</title></circle>
+<circle cx="552.4" cy="192.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 89: 15.6 min, level 29</title></circle>
+<circle cx="557.9" cy="365.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 90: 0.6 min, level 2</title></circle>
+<circle cx="563.5" cy="356.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 91: 1.4 min, level 3</title></circle>
+<circle cx="569.0" cy="350.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 92: 1.8 min, level 4</title></circle>
+<circle cx="574.5" cy="355.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 93: 1.5 min, level 3</title></circle>
+<circle cx="580.0" cy="345.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 94: 2.3 min, level 4</title></circle>
+<circle cx="585.5" cy="363.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 95: 0.8 min, level 2</title></circle>
+<circle cx="591.1" cy="358.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 96: 1.2 min, level 2</title></circle>
+<circle cx="596.6" cy="356.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 97: 1.3 min, level 3</title></circle>
+<circle cx="602.1" cy="364.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 98: 0.6 min, level 2</title></circle>
+<circle cx="607.6" cy="349.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 99: 2.0 min, level 4</title></circle>
+<circle cx="613.1" cy="355.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 100: 1.4 min, level 3</title></circle>
+<circle cx="618.7" cy="347.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 101: 2.1 min, level 4</title></circle>
+<circle cx="624.2" cy="350.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 102: 1.9 min, level 4</title></circle>
+<circle cx="629.7" cy="358.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 103: 1.2 min, level 3</title></circle>
+<circle cx="635.2" cy="345.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 104: 2.3 min, level 3</title></circle>
+<circle cx="640.7" cy="356.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 105: 1.4 min, level 3</title></circle>
+<circle cx="646.3" cy="345.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 106: 2.3 min, level 5</title></circle>
+<circle cx="651.8" cy="365.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 107: 0.6 min, level 2</title></circle>
+<circle cx="657.3" cy="363.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 108: 0.7 min, level 2</title></circle>
+<circle cx="662.8" cy="324.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 109: 4.1 min, level 7</title></circle>
+<circle cx="668.3" cy="361.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 110: 1.0 min, level 2</title></circle>
+<circle cx="673.8" cy="365.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 111: 0.6 min, level 2</title></circle>
+<circle cx="679.4" cy="357.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 112: 1.3 min, level 3</title></circle>
+<circle cx="684.9" cy="357.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 113: 1.3 min, level 3</title></circle>
+<circle cx="690.4" cy="363.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 114: 0.7 min, level 2</title></circle>
+<circle cx="695.9" cy="357.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 115: 1.2 min, level 3</title></circle>
+<circle cx="701.4" cy="346.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 116: 2.2 min, level 4</title></circle>
+<circle cx="707.0" cy="360.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 117: 1.0 min, level 2</title></circle>
+<circle cx="712.5" cy="351.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 118: 1.8 min, level 2</title></circle>
+<circle cx="718.0" cy="359.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 119: 1.1 min, level 3</title></circle>
+<circle cx="723.5" cy="353.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 120: 1.6 min, level 4</title></circle>
+<circle cx="729.0" cy="361.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 121: 0.9 min, level 2</title></circle>
+<circle cx="734.6" cy="354.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 122: 1.5 min, level 3</title></circle>
+<circle cx="740.1" cy="357.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 123: 1.3 min, level 3</title></circle>
+<circle cx="745.6" cy="357.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 124: 1.3 min, level 3</title></circle>
+<circle cx="751.1" cy="363.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 125: 0.7 min, level 1</title></circle>
+<circle cx="756.6" cy="358.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 126: 1.2 min, level 3</title></circle>
+<circle cx="762.2" cy="359.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 127: 1.1 min, level 2</title></circle>
+<circle cx="767.7" cy="361.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 128: 0.9 min, level 2</title></circle>
+<circle cx="773.2" cy="334.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 129: 3.2 min, level 5</title></circle>
+<circle cx="778.7" cy="351.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 130: 1.8 min, level 3</title></circle>
+<circle cx="784.2" cy="248.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 131: 10.7 min, level 19</title></circle>
+<circle cx="789.7" cy="262.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 132: 9.5 min, level 16</title></circle>
+<circle cx="795.3" cy="182.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 133: 16.5 min, level 24</title></circle>
+<circle cx="800.8" cy="181.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 134: 16.5 min, level 29</title></circle>
+<circle cx="806.3" cy="178.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 135: 16.8 min, level 26</title></circle>
+<circle cx="811.8" cy="287.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 136: 7.3 min, level 8</title></circle>
+<circle cx="817.3" cy="250.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 137: 10.6 min, level 20</title></circle>
+<circle cx="822.9" cy="237.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 138: 11.7 min, level 21</title></circle>
+<circle cx="828.4" cy="250.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 139: 10.5 min, level 17</title></circle>
+<circle cx="833.9" cy="239.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 140: 11.5 min, level 21</title></circle>
+<circle cx="839.4" cy="178.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 141: 16.8 min, level 21</title></circle>
+<circle cx="844.9" cy="185.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 142: 16.2 min, level 27</title></circle>
+<circle cx="850.5" cy="181.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 143: 16.6 min, level 28</title></circle>
+<circle cx="856.0" cy="155.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 144: 18.8 min, level 29</title></circle>
+<circle cx="861.5" cy="177.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 145: 16.9 min, level 28</title></circle>
+<circle cx="867.0" cy="113.7" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 146: 22.4 min, level 41</title></circle>
+<circle cx="872.5" cy="191.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 147: 15.7 min, level 25</title></circle>
+<circle cx="878.1" cy="235.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 148: 11.9 min, level 17</title></circle>
+<circle cx="883.6" cy="195.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 149: 15.3 min, level 29</title></circle>
+<circle cx="889.1" cy="152.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 150: 19.1 min, level 35</title></circle>
+<circle cx="894.6" cy="180.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 151: 16.7 min, level 30</title></circle>
+<circle cx="900.1" cy="184.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 152: 16.2 min, level 25</title></circle>
+<circle cx="905.6" cy="158.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 153: 18.5 min, level 36</title></circle>
+<circle cx="911.2" cy="175.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 154: 17.0 min, level 28</title></circle>
+<circle cx="916.7" cy="242.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 155: 11.2 min, level 21</title></circle>
+<circle cx="922.2" cy="179.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 156: 16.7 min, level 27</title></circle>
+<circle cx="927.7" cy="102.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 157: 23.4 min, level 44</title></circle>
+<circle cx="933.2" cy="236.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>run 158: 11.8 min, level 20</title></circle>
 <circle cx="80" cy="96" r="4" fill="#257de0"/>
 <text x="90" y="100" font-size="12" fill="#1f2328">one run</text>
 <line x1="160" x2="180" y1="96" y2="96" stroke="#f47230" stroke-width="2"/>
