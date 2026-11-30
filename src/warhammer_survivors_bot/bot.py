@@ -250,7 +250,7 @@ class Bot:
         camera_v = (0.0, 0.0)      # px/s the view scrolls (= player movement)
         last_run_frame = 0.0
         last_saved = 0.0
-        prev_hp: float | None = None
+        hit_counter = risk.HitCounter()
         last_chest = -100.0
         learner: learning.Learner | None = None
         seen_menu = False          # a run started after a menu counts as "fresh"
@@ -359,7 +359,7 @@ class Bot:
                     else:
                         learning.restore_defaults()  # hand-tuned values
                     history.save(self._record)
-                    prev_hp = None
+                    hit_counter = risk.HitCounter()
                 if screen in (Screen.MAIN_MENU, Screen.CHARACTER_SELECT,
                               Screen.MISSION_SELECT):
                     seen_menu = True
@@ -468,9 +468,8 @@ class Bot:
                 rec = self._record
                 if rec is not None and rec.end == "running":
                     rec.observe(min(0.5, now - last_frame_t), hp, risk_level)
-                    if hp is not None and prev_hp is not None and hp < prev_hp - 0.005:
+                    if hit_counter.update(now, hp):
                         rec.hits += 1
-                    prev_hp = hp if hp is not None else prev_hp
                     if now - last_saved > 10.0:
                         history.save(rec)
                         last_saved = now

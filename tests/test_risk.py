@@ -51,3 +51,22 @@ def test_low_health_alone_is_mild() -> None:
 def test_moods_cover_the_whole_range() -> None:
     labels = [risk.mood(v / 10)[1] for v in range(11)]
     assert labels[0] == "relaxed" and labels[-1] == "critical"
+
+
+def test_one_pixel_wobble_is_not_damage():
+    wobble = [0.947, 0.934] * 20
+    assert risk.health_drop(wobble) < 0.02
+    assert abs(risk.health_drop([0.9, 0.95, 0.7, 0.8, 0.6]) - 0.35) < 1e-9
+
+
+def test_hit_counter_ignores_wobble_and_counts_real_hits():
+    counter = risk.HitCounter()
+    t = 0.0
+    for h in [0.947, 0.934] * 30:  # one-pixel wobble, 0.1 s apart
+        counter.update(t, h)
+        t += 0.1
+    assert counter.hits == 0
+    for h in [0.947, 0.85, 0.85, 0.85, 0.7]:  # two real hits
+        counter.update(t, h)
+        t += 0.1
+    assert counter.hits == 2

@@ -37,6 +37,45 @@ DAMAGE_WINDOW = 5.0     # s of health history that count as "taking damage now"
 DAMAGE_FULL = 0.20      # health lost in that window that counts as fully alarming
 
 
+# The health bar reading can wobble by one pixel (about 1.3 %) many times a
+# second during a run, probably from an effect like regeneration against slow
+# damage. Summing every drop turned that into hundreds of "hits".
+HIT_STEP = 0.02         # a hit must take more than one pixel of the bar
+
+
+def health_drop(history: list[float]) -> float:
+    """Largest fall from an earlier value to a later one (oldest first).
+
+    Unlike the sum of all drops, a one-pixel wobble counts once, not each time."""
+    peak, drop = None, 0.0
+    for h in history:
+        peak = h if peak is None else max(peak, h)
+        drop = max(drop, peak - h)
+    return drop
+
+
+class HitCounter:
+    """Counts hits: health more than ``HIT_STEP`` below its level of the last second."""
+
+    def __init__(self, window: float = 1.0) -> None:
+        self.window = window
+        self._recent: collections.deque = collections.deque()  # (time, health)
+        self.hits = 0
+
+    def update(self, now: float, health: float | None) -> bool:
+        if health is None:
+            return False
+        while self._recent and now - self._recent[0][0] > self.window:
+            self._recent.popleft()
+        peak = max((h for _, h in self._recent), default=health)
+        hit = health < peak - HIT_STEP
+        if hit:
+            self.hits += 1
+            self._recent.clear()  # the next hit is measured from here
+        self._recent.append((now, health))
+        return hit
+
+
 def _ramp(x: float, zero: float, full: float) -> float:
     """0 at ``zero``, 1 at ``full`` (either direction), clipped."""
     return min(1.0, max(0.0, (x - zero) / (full - zero)))
@@ -83,11 +122,7 @@ class RiskMeter:
             self._health.append((now, health))
         while self._health and now - self._health[0][0] > DAMAGE_WINDOW:
             self._health.popleft()
-        loss, prev = 0.0, None
-        for _, h in self._health:
-            if prev is not None and h < prev:
-                loss += prev - h
-            prev = h
+        loss = health_drop([h for _, h in self._health])
         self.parts = parts(objs, encirclement, health, loss)
         target = combine(self.parts)
         # Rise fast, calm down over ~2 s: a hit should show at once.
