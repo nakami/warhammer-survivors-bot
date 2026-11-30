@@ -121,8 +121,9 @@ def test_creeping_along_a_wall_counts_as_stuck() -> None:
     assert "up" not in walking.blocked(now=201.0)
 
 def _bar(img: np.ndarray, x: int, y: int, fill: float = 1.0, width: int = 128) -> None:
-    """Draw a health bar: dark frame, red fill from the left (BGR)."""
-    img[y - 5:y + 9, x - 4:x + width + 4] = (20, 20, 20)
+    """Draw a health bar: grey frame, dark band, red fill from the left (BGR)."""
+    img[y - 8:y + 12, x - 6:x + width + 6] = (100, 100, 100)
+    img[y - 2:y + 6, x - 2:x + width + 2] = (20, 20, 20)
     img[y:y + 4, x:x + int(width * fill)] = (30, 30, 200)
 
 
@@ -402,3 +403,9 @@ def test_great_parch_hud_is_not_a_wall_and_dice_are_not_enemies() -> None:
     hsv[700:740, 1300:1350] = (3, 200, 70)   # a dark red swarm rat
     o = v.objects(cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR))
     assert [abs(x - 1325) < 20 for x, _, _ in o.enemies] == [True]
+
+
+def test_red_crack_on_dark_ground_is_not_an_elite() -> None:
+    img = np.full((1080, 1920, 3), (52, 45, 44), np.uint8)  # dark ground, no grey frame
+    img[600:604, 500:620] = (30, 60, 220)                  # orange-red lava streak
+    assert Vision._elites(cv2.cvtColor(img, cv2.COLOR_BGR2HSV)) == []

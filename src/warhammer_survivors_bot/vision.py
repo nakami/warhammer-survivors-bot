@@ -129,6 +129,7 @@ class MapProfile:
     # they have); enemy blobs on or next to such a part are dropped.
     friend: tuple[Range, ...] = ()
     friend_min_area: int = 600
+    friend_max_sat: int = 0            # followers' colour is muted; 0 = no limit
     enemy_min_area: int = 120          # smaller colour blobs are not enemies
     follower_looks: bool = False       # search known followers' looks (costs ~15 ms)
     # Enemy blobs whose red is this bright (median HSV value) are pickups (red
@@ -190,6 +191,7 @@ GREAT_PARCH = MapProfile(
     xp_max_aspect=1.6,
     friend=(((8, 45, 40), (25, 200, 240)),),
     friend_min_area=3000,   # the companion ~6,700 px; a rat at most ~1,800
+    friend_max_sat=135,     # the companion's median ~100, lava cracks ~165
     enemy_min_area=400,     # rats >= ~560 px; brown debris on the stone 120-220
     enemy_max_red_value=140,  # dice ~165-185, rats ~55-90
     scenery=("great_parch_bell",),  # a bronze bell stuck in the ground
@@ -214,6 +216,17 @@ def _load_followers() -> list[np.ndarray]:
                 img = cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
                 out += [img, cv2.flip(img, 1)]  # matched at half resolution (speed)
     return out
+
+
+def _grey_frame(hsv: np.ndarray, x: int, w: int, *row_sets: range) -> bool:
+    """Is any of these rows (above or below a bar) light grey along the bar?"""
+    for rows in row_sets:
+        for r in rows:
+            if 0 <= r < hsv.shape[0]:
+                line = hsv[r, x:x + w]
+                if np.median(line[:, 2]) >= 65 and np.median(line[:, 1]) <= 45:
+                    return True
+    return False
 
 
 def _inside(p: tuple[float, float], box: tuple[int, int, int, int]) -> bool:
@@ -574,7 +587,7 @@ class Vision:
         for x0, y0, x1, y1 in _IGNORE:
             mask[y0:y1, x0:x1] = 0
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
-        n, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+        n, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
         boxes = []
         for i in range(1, n):
             x, y, w, h, area = (int(v) for v in stats[i])
@@ -583,6 +596,10 @@ class Vision:
             # Followers walk with the player; a same-coloured rock or statue far
             # away is not one.
             if area >= self.profile.friend_min_area and math.hypot(cx - px, cy - py) < 260:
+                if self.profile.friend_max_sat:
+                    blob = labels[y:y + h, x:x + w] == i
+                    if np.median(hsv[y:y + h, x:x + w, 1][blob]) > self.profile.friend_max_sat:
+                        continue  # glowing lava cracks, not a follower's clothes
                 boxes.append((x - 60, y - 30, x + w + 60, y + h + 30))
         return boxes
 
@@ -620,6 +637,11 @@ class Vision:
             # Darkest pixel per column within 3 px: the band is only 2 px in some bars.
             if (above.min(axis=0) <= 60).mean() < 0.5 or (below.min(axis=0) <= 60).mean() < 0.5:
                 continue  # a red streak (blood, effects), not a framed bar
+            # Outside the dark band a light grey frame (value 70-115, no colour).
+            # On dark ground (The Great Parch) red-orange lava cracks also have a
+            # dark band, but only ground beyond it (value ~45).
+            if not _grey_frame(hsv, x, w, range(y - 7, y - 2), range(y + h + 2, y + h + 7)):
+                continue
             # The empty (dark) part of the bar continues right of the fill.
             row = value[y + h // 2, x + w + 3:x + w + 400]
             light = np.nonzero(row > 60)[0]
