@@ -30,6 +30,11 @@ python -m warhammer_survivors_bot          # --start: press Start right away; --
 
 - **Start** / **Stop** run the bot. **F8** also stops it. When it stops during
   a run, it pauses the game.
+- **Set recommended game options** (a feature switch): once per Start, at the
+  main menu, the bot opens the game's options and turns damage numbers off
+  and reduced flashing, disabled blood and reduced screen shake on. It only
+  changes what is not set yet and only presses a checkbox after confirming
+  the cursor is on it.
 - **Pause** holds the bot without stopping it: in a run it opens the game's
   pause menu, and it hands keyboard and controller back to you. **Resume**
   continues where it left off.

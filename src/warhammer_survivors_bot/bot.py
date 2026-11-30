@@ -14,7 +14,7 @@ from pathlib import Path
 
 import cv2
 
-from warhammer_survivors_bot import characters, enhance, missions, learning, levelup, risk, runstate, window
+from warhammer_survivors_bot import characters, enhance, game_options, missions, learning, levelup, risk, runstate, window
 from warhammer_survivors_bot.capture import CaptureError, Capturer
 from warhammer_survivors_bot.runlog import RunHistory, RunRecord
 from warhammer_survivors_bot.controls import Controller, KeyboardMouse
@@ -59,6 +59,8 @@ class Bot:
         # Spend all affordable coins at the next shop visit only, whatever the
         # 'buy enhancements' setting says; switches itself off afterwards.
         self.buy_once = False
+        # Game options (settings.game_options) are checked once per bot start.
+        self.options_checked = False
         # What the bot sees and intends this frame (for the overlay); None outside runs.
         self.view: dict | None = None
         self.character = ""  # last character seen highlighted at character select
@@ -91,6 +93,7 @@ class Bot:
             return
         self._stop.clear()
         self._pause.clear()
+        self.options_checked = False
         self._thread = threading.Thread(target=self._run, name="bot", daemon=True)
         self._thread.start()
 
@@ -652,6 +655,17 @@ class Bot:
                     self._log("Enhancements: finishing.")
                     ctl.confirm()
                     last_action = now
+            elif (screen == Screen.MAIN_MENU and s.game_options and not self.options_checked
+                    and menu_ready and isinstance(ctl, Controller)):
+                # Once per bot start: the game's options that keep the picture clean.
+                self.options_checked = True
+                self._log("Main menu: checking the game options.")
+                ok = game_options.apply(ctl._tap, lambda: capturer.grab(hwnd), self._log)
+                self._log("Game options: done." if ok else "Game options: not all set.")
+                if vision.screen(capturer.grab(hwnd))[0] not in (Screen.MAIN_MENU,
+                                                                 Screen.UNIVERSE):
+                    ctl._tap("B")  # e.g. a list that was open: Back once more
+                last_action = time.monotonic()
             elif screen == Screen.MAIN_MENU and s.auto_restart:
                 if menu_ready:
                     if vision.universe and vision.universe != s.universe:
