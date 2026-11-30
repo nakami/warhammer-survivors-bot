@@ -56,6 +56,7 @@ AURA_RADIUS = 150.0
 AURA_INNER = 95.0                 # closer than this is contact, not a hit
 DAMAGE_WEIGHT = 1.5               # per enemy brought into the ring (learned)
 DAMAGE_CAP = 10.0                 # enemy weight counted at most
+AURA_REACH = 200.0                # beyond the ring, value fades out over this
 SAFE_DISTANCE = 105.0             # danger rises steeply below this
 ENGAGE_DISTANCE = 125.0           # preferred distance to the nearest enemy (open space)
 ENGAGE_BACKOFF = 100.0            # added to it when fully surrounded
@@ -410,7 +411,8 @@ class Steering:
             if target is not None:
                 d0 = math.hypot(target[0] - px, target[1] - py)
                 d1 = math.hypot(target[0] - qx, target[1] - qy)
-                parts["xp"] += TARGET_WEIGHT * (d0 - d1) / ahead
+                # Averaged over the lookahead points: XP must not outweigh damage.
+                parts["xp"] += TARGET_WEIGHT * (d0 - d1) / ahead / len(LOOKAHEAD)
             if chest is not None:
                 c0 = math.hypot(chest[0] - px, chest[1] - py)
                 c1 = math.hypot(chest[0] - qx, chest[1] - qy)
@@ -575,8 +577,13 @@ class Steering:
         """Enemy weight in the damage ring around (x, y)."""
         total = 0.0
         for ex, ey, area in objs.enemies:
-            if AURA_INNER < math.hypot(ex - x, ey - y) < AURA_RADIUS:
-                total += min(area / 400.0, 3.0)
+            d = math.hypot(ex - x, ey - y)
+            if d <= AURA_INNER:
+                continue
+            # Full value in the ring; fading out over AURA_REACH beyond it, so
+            # heading towards a group that is still out of reach pays off too.
+            reach = 1.0 if d < AURA_RADIUS else max(0.0, 1.0 - (d - AURA_RADIUS) / AURA_REACH)
+            total += reach * min(area / 400.0, 3.0)
         return min(total, DAMAGE_CAP)
 
     def _update_pressure(self, objs: Objects) -> None:

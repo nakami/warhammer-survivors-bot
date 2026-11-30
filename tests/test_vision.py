@@ -284,18 +284,23 @@ def test_moves_out_of_a_pocket_at_the_wall_before_it_closes() -> None:
     # A pack closing in from the left and the lower left, open to the right.
     enemies = [(px - 200, py + 40, 600), (px - 180, py + 170, 600), (px - 60, py + 230, 600)]
     decision = Steering().decide(Objects(obstacles=walls, enemies=enemies), now=1.0, health=1.0)
-    # Not into the wall or the pack; stepping down towards the single enemy there
-    # (into aura range) is fine since damage became a main objective.
-    assert decision.direction in ("right", "down-right", "down")
+    # Never into the wall; with only three enemies, stepping towards them (into
+    # aura range) is fine since damage is a main objective.
+    assert "up" not in decision.direction
 
 
-def test_moves_away_from_a_big_pack_early_and_keeps_going() -> None:
+def test_approaches_a_pack_for_damage_but_backs_off_when_too_close() -> None:
     px, py = PLAYER_POS
-    pack = [(px - 450 + 25 * (i % 6), py - 60 + 25 * (i // 6), 500) for i in range(36)]
+    far = [(px - 450 + 25 * (i % 6), py - 60 + 25 * (i // 6), 500) for i in range(36)]
     steering = Steering()
-    directions = [steering.decide(Objects(enemies=pack), now=i * 0.1, health=1.0).direction
+    directions = [steering.decide(Objects(enemies=far), now=i * 0.1, health=1.0).direction
                   for i in range(20)]
-    assert all("right" in d for d in directions[-10:])
+    assert all("left" in d for d in directions[-5:])      # towards the aura ring
+    near = [(px - 90 - 25 * (i % 6), py - 60 + 25 * (i // 6), 500) for i in range(36)]
+    steering = Steering()
+    directions = [steering.decide(Objects(enemies=near), now=i * 0.1, health=1.0).direction
+                  for i in range(20)]
+    assert all("right" in d for d in directions[-5:])     # out of contact range
 
 
 def test_a_blob_staying_next_to_the_player_is_a_follower(vision: Vision) -> None:
