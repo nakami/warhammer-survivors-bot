@@ -50,6 +50,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | | 2026-11-29 23:00 - 11-30 01:20 | Age of Sigmar: menus, universe switch, colour profiles for Skrappa Spill and The Great Parch, corridor edges, followers | Lorai runs still short (almost no upgrades there) |
 | 8 | 2026-11-30 01:30 | Steering for damage (enemies in the aura ring), escape routes, walls count as blocked, data-based risk display; level-ups: starting weapon first, then Bugman's Tankard (evolution) | Overnight: 26 runs, 15.5 min mean, 23.4 min best |
 | 9 | 2026-11-30 09:27 | Elites: ring only while they don't approach (lunges), extra berth around bosses; faster vision (about 10.5 decisions per second) | 4 runs, 16.9 min mean; elites still close at 3 of 4 deaths |
+| 10 | 2026-11-30 11:57 | New baseline: all 12 first-page enhancements maxed; game options for clean vision (no damage numbers, blood, flashing or screen shake); hits ignore a one-pixel health wobble; creeping into a wall counts as stuck (13:06); the bot repairs a shrunken game picture after the monitor slept (15:40) | 11 runs, median 19.4 min |
 
 ## Phases
 
@@ -63,6 +64,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | Baseline 3 (milestone 7) | 3 | 16.9 min |
 | Damage focus, escape routes, wall awareness (milestone 8), overnight | 26 | 15.5 min (median 16.5) |
 | Elite lunges, boss berth, faster vision (milestone 9) | 4 | 16.9 min (median 17.3) |
+| Maxed enhancements, clean game options (milestone 10) | 11 | 16.3 min (median 19.4) |
 
 Few runs per phase after round 1: single runs vary by several minutes, so
 only large differences mean something.
@@ -82,7 +84,13 @@ only large differences mean something.
   deaths still had one within 90 px.
 - **Health reading flickers**: the health bar reading jumps by one pixel
   (94.7 % / 93.4 %) many times a second, so the recorded hit counts since
-  milestone 9 (hundreds per run) are not real hits.
+  milestone 9 (hundreds per run) are not real hits. It starts mid-run, so it
+  is a game effect (likely regeneration against max health), not shaking.
+- **Walls, again**: one run ended after 3.5 min with the character pressed
+  into a bunker wall and an elite below it; the view crept ~1 px per frame,
+  so the bot never noticed it was stuck.
+- **The monitor going to sleep** made the game draw a smaller picture inside
+  its window; twice the bot waited on a level-up screen until someone looked.
 - **The bot's own sprite**: twice the character's gun was mistaken for
   something else - first for XP (half of all XP targets), later for an enemy
   right next to the character. Fixing the second gave the jump to 23.5 min.
