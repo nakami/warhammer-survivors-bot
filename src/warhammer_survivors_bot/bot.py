@@ -35,6 +35,7 @@ _MENU_ACTIONS: dict[Screen, tuple[str, str]] = {
     # never anything else there (Y would refund every enhancement).
     Screen.ENHANCEMENTS_MENU: ("back", "Enhancements (opened from the menu): going back."),
     Screen.OBJECTIVES_MENU: ("back", "Objectives (opened from the menu): going back."),
+    Screen.CREDITS: ("back", "Credits: going back."),
     Screen.OBJECTIVES: ("confirm", "Completed objectives: continuing."),
     Screen.RECAP: ("confirm", "Recap: continuing."),
 }

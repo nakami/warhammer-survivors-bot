@@ -43,6 +43,7 @@ class Screen(Enum):
     EQUIPMENT_LIST = "equipment_list"  # "Full Equipment List" overlay (B / Esc closes)
     OBJECTIVES = "objectives"  # "Completed Objectives" after a run
     DISCONNECTED = "disconnected"  # "Player disconnected" dialog (controller went away)
+    CREDITS = "credits"  # opened from the main menu (Back only)
 
 
 # Template name -> top-left position (x, y) where it appears in the reference frame.
@@ -67,6 +68,7 @@ _TEMPLATE_POS: dict[Screen, tuple[int, int]] = {
     Screen.ENHANCEMENTS_MENU: (107, 29),
     Screen.OBJECTIVES_MENU: (105, 25),
     Screen.OBJECTIVES: (105, 22),
+    Screen.CREDITS: (105, 25),
 }
 _SEARCH_MARGIN = 30
 _MATCH_THRESHOLD = 0.8
