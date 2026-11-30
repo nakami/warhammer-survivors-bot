@@ -535,7 +535,8 @@ def _claim_single_instance():
 def main() -> None:
     mutex = _claim_single_instance()
     if mutex is None:
-        existing = window.find_window(_TITLE, "python.exe")
+        existing = (window.find_window(_TITLE, "python.exe")
+                    or window.find_window(_TITLE, "pythonw.exe"))
         if existing:
             window.focus(existing)
         print("The control window is already open; brought it to the front.")

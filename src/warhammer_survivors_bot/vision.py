@@ -210,7 +210,8 @@ def _load_templates() -> dict[Screen, np.ndarray]:
     return out
 
 
-def _load_variants(base: dict[Screen, np.ndarray]) -> dict[Screen, list[tuple[str, np.ndarray]]]:
+def _load_variants(base: dict[Screen, np.ndarray]
+                   ) -> dict[Screen, list[tuple[str | None, np.ndarray]]]:
     """Per screen: (universe, template). Age of Sigmar has its own (gold) UI theme;
     its variant is <screen>_aos.png where the screen looks different there."""
     root = resources.files("warhammer_survivors_bot") / "templates"
@@ -221,6 +222,12 @@ def _load_variants(base: dict[Screen, np.ndarray]) -> dict[Screen, list[tuple[st
         if aos.is_file():
             img = cv2.imdecode(np.frombuffer(aos.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
             out[screen].append((AOS, img))
+        # Other looks of the same screen in any universe (e.g. a dialog drawn
+        # over the pause menu): <screen>_alt*.png.
+        for item in sorted(root.iterdir(), key=lambda i: i.name):
+            if item.name.startswith(f"{screen.value}_alt") and item.name.endswith(".png"):
+                img = cv2.imdecode(np.frombuffer(item.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
+                out[screen].append((None, img))
     return out
 
 
@@ -326,8 +333,8 @@ class Vision:
                 if best is None or score > best[0]:
                     best = (score, universe)  # both themes may pass: take the closer one
             if best is not None:
-                if len(self.variants[screen]) > 1:  # themed screen: tells the universe
-                    self.universe = best[1]
+                if best[1] is not None and any(u == AOS for u, _ in self.variants[screen]):
+                    self.universe = best[1]  # themed screen: tells the universe
                 return screen, best[0]
         # Loading screens are black apart from a small "Loading" label.
         if float(img[::4, ::4].mean()) < 3.0:
