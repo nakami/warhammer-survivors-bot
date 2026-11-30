@@ -84,3 +84,11 @@ def test_gives_up_when_the_cursor_is_elsewhere(monkeypatch) -> None:
     ok, logs = _run(menu)
     assert not ok and "A" not in menu.presses and menu.left
     assert any("cannot confirm" in m for m in logs)
+
+
+def test_nothing_is_pressed_when_the_options_do_not_open(monkeypatch) -> None:
+    monkeypatch.setattr(go.time, "sleep", lambda s: None)
+    menu = FakeMenu(display_ticks=[False, False, False], damage_numbers=True)
+    logs = []
+    ok = go.apply(menu.tap, menu.grab, logs.append, on_main_menu=lambda img: True)
+    assert not ok and menu.presses == ["Y"]

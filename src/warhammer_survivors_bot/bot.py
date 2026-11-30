@@ -656,16 +656,21 @@ class Bot:
                     ctl.confirm()
                     last_action = now
             elif (screen == Screen.MAIN_MENU and s.game_options and not self.options_checked
-                    and menu_ready and isinstance(ctl, Controller)):
+                    and isinstance(ctl, Controller)):
                 # Once per bot start: the game's options that keep the picture clean.
-                self.options_checked = True
-                self._log("Main menu: checking the game options.")
-                ok = game_options.apply(ctl._tap, lambda: capturer.grab(hwnd), self._log)
-                self._log("Game options: done." if ok else "Game options: not all set.")
-                if vision.screen(capturer.grab(hwnd))[0] not in (Screen.MAIN_MENU,
-                                                                 Screen.UNIVERSE):
-                    ctl._tap("B")  # e.g. a list that was open: Back once more
-                last_action = time.monotonic()
+                # The menu ignores input while it animates in: wait (doing nothing,
+                # not starting a run) until it settled.
+                if menu_ready and now - screen_since > 1.5:
+                    self.options_checked = True
+                    self._log("Main menu: checking the game options.")
+                    ok = game_options.apply(
+                        ctl._tap, lambda: capturer.grab(hwnd), self._log,
+                        lambda im: vision.screen(im)[0] == Screen.MAIN_MENU)
+                    self._log("Game options: done." if ok else "Game options: not all set.")
+                    if vision.screen(capturer.grab(hwnd))[0] not in (Screen.MAIN_MENU,
+                                                                     Screen.UNIVERSE):
+                        ctl._tap("B")  # e.g. a list that was open: Back once more
+                    last_action = time.monotonic()
             elif screen == Screen.MAIN_MENU and s.auto_restart:
                 if menu_ready:
                     if vision.universe and vision.universe != s.universe:

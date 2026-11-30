@@ -46,13 +46,21 @@ def changed(a: np.ndarray, b: np.ndarray, y: int) -> bool:
 
 
 def apply(tap: Callable[[str], None], grab: Callable[[], np.ndarray],
-          log: Callable[[str], None]) -> bool:
-    """From the main menu: open the options, set them, go back. True if all set."""
+          log: Callable[[str], None],
+          on_main_menu: Callable[[np.ndarray], bool] = lambda img: False) -> bool:
+    """From the main menu: open the options, set them, go back. True if all set.
+
+    ``on_main_menu`` tells whether a picture still shows the main menu: if Y
+    did not open the options, nothing else is pressed (the D-pad would move
+    the main menu's cursor, e.g. onto Credits)."""
     def press(button: str, wait: float = 0.35) -> None:
         tap(button)
         time.sleep(wait)
 
     press("Y", 1.5)                      # Options, Favourites tab
+    if on_main_menu(grab()):
+        log("Game options: the options did not open; trying again next Start.")
+        return False
     press("RIGHT_SHOULDER", 1.0)         # Display tab, cursor on Resolution
     ok = True
     try:
