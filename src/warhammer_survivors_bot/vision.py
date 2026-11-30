@@ -248,7 +248,7 @@ def _load_scenery(name: str) -> tuple[np.ndarray, np.ndarray] | None:
 # checked at half resolution around the best spot (13 ms -> ~6 ms).
 SCENERY_MATCH = 0.58
 SCENERY_COARSE = 0.4
-CHEST_MATCH = 0.55  # half resolution: chests 0.6-1.0, everything else <= 0.4
+CHEST_MATCH = 0.56  # half resolution, greyscale: chests >= 0.68, everything else <= 0.44
 
 
 def _load_templates() -> dict[Screen, np.ndarray]:
@@ -553,9 +553,12 @@ class Vision:
             self._scenery[name] = _load_scenery(name)
         if self._scenery[name] is None:
             return []
-        t = self._scenery[name][0]
+        # Greyscale: faster than colour and separates better (the green and the
+        # red chests share their pattern).
+        t = cv2.cvtColor(self._scenery[name][0], cv2.COLOR_BGR2GRAY)
         h, w = t.shape[:2]
-        small = cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+        small = cv2.cvtColor(cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA),
+                             cv2.COLOR_BGR2GRAY)
         scores = cv2.matchTemplate(small, t, cv2.TM_CCOEFF_NORMED)
         boxes = []
         for _ in range(limit):
