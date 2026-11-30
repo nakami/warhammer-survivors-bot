@@ -154,7 +154,9 @@ def test_charging_elite_widens_the_ring_and_is_dodged_sideways() -> None:
         decision = steering.decide(Objects(elites=[(px + 400 - 60 * k, py, 1.0)]),
                                    now=10.0 + 0.1 * k, health=1.0)
     assert steering.elite_approach[0] > 250
-    assert decision.direction in ("up", "down", "up-left", "down-left")
+    # Away from it (straight or diagonally); with the wider margin a charge this
+    # close is outrun rather than side-stepped.
+    assert decision.direction in ("left", "up-left", "down-left")
 
 
 def _skull(img: np.ndarray, x: int, y: int) -> None:
@@ -340,3 +342,11 @@ def test_brings_a_group_into_the_aura_but_not_into_contact() -> None:
     # Already in the ring (~120 px): no closing in to contact.
     close = [(px + 120 + 20 * (i % 3), py - 20 + 20 * (i // 3), 400) for i in range(9)]
     assert "right" not in Steering().decide(Objects(enemies=close), now=1.0, health=1.0).direction
+
+
+def test_never_closes_in_on_a_boss_and_keeps_a_wide_berth() -> None:
+    px, py = PLAYER_POS
+    steering = Steering()
+    decision = steering.decide(Objects(elites=[(px + 330, py, 2.2)]), now=1.0, health=1.0)
+    assert decision.ring is None
+    assert "right" not in decision.direction

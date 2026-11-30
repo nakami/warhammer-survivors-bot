@@ -97,7 +97,14 @@ XP_SAFETY = 95.0                  # pickups with an enemy closer than this are s
 # just outside contact range (+ a margin, + how fast they come at us), pulled
 # back in when healthy and too far, pushed out steeply when too close.
 ELITE_CONTACT = 80.0              # px for an elite (size 1); scales with size
-ELITE_MARGIN = 50.0               # safety margin outside contact range (learned)
+ELITE_MARGIN = 90.0               # safety margin outside contact range (learned)
+# Overnight black boxes: elites close the last 100 px within 0.5-1 s and one
+# contact costs 60-90 % health; bosses (big sprite, ~2.2x bar) charge from the
+# ring the bot kept them in. So: no closing in on bosses at all, a much wider
+# berth for them, and closing in on an elite only while it is not approaching.
+BOSS_SIZE = 1.8
+BOSS_EXTRA = 150.0
+RING_MAX_APPROACH = 40.0          # px/s; an elite coming closer faster: back off
 ELITE_WEIGHT = 4.0
 ELITE_ENGAGE_WEIGHT = 1.5         # pull back into the ring when too far away
 ELITE_REACTION = 0.4              # s of approach speed added to the ring
@@ -178,7 +185,8 @@ def _danger(d: float) -> float:
 def _elite_inner(size: float, approach: float = 0.0) -> float:
     """Closest an elite (size 1) or a larger boss should come: its contact
     range, a margin, and the distance it covers in our reaction time."""
-    return (ELITE_CONTACT * size + ELITE_MARGIN
+    boss = BOSS_EXTRA if size >= BOSS_SIZE else 0.0
+    return (ELITE_CONTACT * size + ELITE_MARGIN + boss
             + min(150.0, max(0.0, approach) * ELITE_REACTION))
 
 
@@ -661,7 +669,8 @@ class Steering:
             i = min(range(len(objs.elites)),
                     key=lambda k: math.hypot(objs.elites[k][0] - px, objs.elites[k][1] - py))
             ex, ey, size = objs.elites[i]
-            ring = ((ex, ey), _elite_inner(size, self._approach(i)) + 25.0)
+            if size < BOSS_SIZE and self._approach(i) < RING_MAX_APPROACH:
+                ring = ((ex, ey), _elite_inner(size, self._approach(i)) + 25.0)
         scores = {name: self._score(name, objs, target, blocked, caution, engage,
                                     encircle, free, now, chest, ring)
                   for name in DIRECTIONS}
