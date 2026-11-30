@@ -29,6 +29,7 @@ MILESTONES = [
     (8, "2026-11-30 01:30", "Damage focus, escape routes"),
     (9, "2026-11-30 09:27", "Elite lunges, boss berth, faster vision"),
     (10, "2026-11-30 11:57", "Maxed enhancements, clean game options"),
+    (11, "2026-11-30 16:00", "Age of Sigmar: Lorai on The Great Parch"),
 ]
 
 # Reference palette (validated earlier for the control window's charts).

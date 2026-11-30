@@ -4,8 +4,10 @@ How the bot developed, and the runs that showed it. Updated as the project
 goes on; the chart is generated from the local run history with
 `python scripts/milestones_chart.py`.
 
-All runs so far: Warhammer 40,000, mission Imperial Bastion, Sister Superior
-Amalia Novena (starting weapon Shield of Faith, a damage aura).
+Most runs: Warhammer 40,000, mission Imperial Bastion, Sister Superior
+Amalia Novena (starting weapon Shield of Faith, a damage aura). From
+2026-11-30 16:00 on: Age of Sigmar, The Great Parch, Lorai, Child of the Abyss
+(Nebulous Sea-Fog, also an aura).
 
 ## Survival per run
 
@@ -26,6 +28,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | 79 | 2026-11-29 | 16.3 min | 28 | 8 | XP fix, elite avoidance, 19 enhancement ranks bought, chest seeking (only 9 hits) |
 | 81 | 2026-11-29 | 16.8 min | 27 | 7 | Same, learned parameters leaning to strong XP and escape pull |
 | 88 | 2026-11-29 | **23.5 min** | **40** | **11** | Gun no longer an enemy, elites kept in a ring, Strength maxed (milestones 6, 7); it unlocked a new map, Desert Wasteland |
+| 165 | 2026-11-30 | **23.9 min** | 31 | | Age of Sigmar, Lorai on The Great Parch, a few hours after switching universe: enhancements bought there, whole rats seen, followers recognised (milestone 11) |
 
 ## Milestones
 
@@ -51,6 +54,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | 8 | 2026-11-30 01:30 | Steering for damage (enemies in the aura ring), escape routes, walls count as blocked, data-based risk display; level-ups: starting weapon first, then Bugman's Tankard (evolution) | Overnight: 26 runs, 15.5 min mean, 23.4 min best |
 | 9 | 2026-11-30 09:27 | Elites: ring only while they don't approach (lunges), extra berth around bosses; faster vision (about 10.5 decisions per second) | 4 runs, 16.9 min mean; elites still close at 3 of 4 deaths |
 | 10 | 2026-11-30 11:57 | New baseline: all 12 first-page enhancements maxed; game options for clean vision (no damage numbers, blood, flashing or screen shake); hits ignore a one-pixel health wobble; creeping into a wall counts as stuck (13:06); the bot repairs a shrunken game picture after the monitor slept (15:40) | 11 runs, median 19.4 min |
+| 11 | 2026-11-30 16:00 | Age of Sigmar (Lorai, The Great Parch): enhancements bought there too; virtual PS4 controller (Windows no longer takes its inputs); whole rats, dice, the bell, chests, lava and the XP bar told apart; followers announced by level-up cards and recognised by their looks; pause button; game options switch | 5-8 min at first, 23.9 min after the fixes |
 
 ## Phases
 
@@ -65,6 +69,7 @@ far; numbered markers show where a milestone (table below) first took effect.
 | Damage focus, escape routes, wall awareness (milestone 8), overnight | 26 | 15.5 min (median 16.5) |
 | Elite lunges, boss berth, faster vision (milestone 9) | 4 | 16.9 min (median 17.3) |
 | Maxed enhancements, clean game options (milestone 10) | 11 | 16.3 min (median 19.4) |
+| Age of Sigmar, Lorai on The Great Parch (milestone 11) | 19 | 7.6 min (median 5.1; 2.8 first, 23.9 last) |
 
 Few runs per phase after round 1: single runs vary by several minutes, so
 only large differences mean something.
@@ -89,6 +94,10 @@ only large differences mean something.
 - **Walls, again**: one run ended after 3.5 min with the character pressed
   into a bunker wall and an elite below it; the view crept ~1 px per frame,
   so the bot never noticed it was stuck.
+- **A new map needs its own look**: on The Great Parch only rat tails and eyes
+  matched the enemy colours, a bell counted as a follower, lava cracks as
+  elites and chests as walls. Fixing what was seen there took Lorai from
+  about 6 to 24 minutes within a few hours.
 - **The monitor going to sleep** made the game draw a smaller picture inside
   its window; twice the bot waited on a level-up screen until someone looked.
 - **The bot's own sprite**: twice the character's gun was mistaken for
