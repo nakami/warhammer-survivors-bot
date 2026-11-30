@@ -5,9 +5,12 @@ care which one is active.
 
 - :class:`KeyboardMouse` uses ``SendInput``; the game must be the foreground
   window (Windows delivers keyboard/mouse input only there).
-- :class:`Controller` uses a virtual Xbox 360 controller (ViGEmBus via
+- :class:`Controller` uses a virtual DualShock 4 controller (ViGEmBus via
   ``vgamepad``) plus the runtime focus hook (:mod:`focus_hack`), so the game
-  accepts input while you use other windows.
+  accepts input while you use other windows. Not an Xbox controller: Windows
+  lets Xbox controllers operate the Start menu, taskbar and apps, so its
+  inputs also reached whatever window the player was using. The game reads
+  the DualShock 4 the same way (and still shows Xbox button prompts).
 """
 
 from __future__ import annotations
@@ -109,6 +112,18 @@ class KeyboardMouse:
         inputs.press("e")  # layout-aware: the key that types 'e'
 
 
+# Xbox button names used by the bot -> DualShock 4 buttons / D-pad directions.
+_DS4_BUTTONS = {
+    "A": "DS4_BUTTON_CROSS", "B": "DS4_BUTTON_CIRCLE", "X": "DS4_BUTTON_SQUARE",
+    "Y": "DS4_BUTTON_TRIANGLE", "START": "DS4_BUTTON_OPTIONS", "BACK": "DS4_BUTTON_SHARE",
+    "LEFT_SHOULDER": "DS4_BUTTON_SHOULDER_LEFT", "RIGHT_SHOULDER": "DS4_BUTTON_SHOULDER_RIGHT",
+}
+_DS4_DPAD = {
+    "DPAD_UP": "DS4_BUTTON_DPAD_NORTH", "DPAD_DOWN": "DS4_BUTTON_DPAD_SOUTH",
+    "DPAD_LEFT": "DS4_BUTTON_DPAD_WEST", "DPAD_RIGHT": "DS4_BUTTON_DPAD_EAST",
+}
+
+
 class Controller:
     needs_focus = False
     name = "virtual controller"
@@ -128,7 +143,7 @@ class Controller:
         if self._pad is None:
             # Keep one pad for the lifetime of the app: when a controller the game
             # uses disappears, it shows a "Player disconnected" dialog.
-            self._pad = vg.VX360Gamepad()
+            self._pad = vg.VDS4Gamepad()
             time.sleep(2.0)  # let the game detect the new controller
         if self._hack is None or not self._hack.attached:
             self._hack = FocusHack(self._log)
@@ -144,7 +159,16 @@ class Controller:
             self._hack = None
 
     def _tap(self, button: str, hold: float = 0.12) -> None:
-        b = getattr(self._vg.XUSB_BUTTON, f"XUSB_GAMEPAD_{button}")
+        """Press and release a button, named as on an Xbox controller."""
+        if button in _DS4_DPAD:
+            dpad = self._vg.DS4_DPAD_DIRECTIONS
+            self._pad.directional_pad(getattr(dpad, _DS4_DPAD[button]))
+            self._pad.update()
+            time.sleep(hold)
+            self._pad.directional_pad(dpad.DS4_BUTTON_DPAD_NONE)
+            self._pad.update()
+            return
+        b = getattr(self._vg.DS4_BUTTONS, _DS4_BUTTONS[button])
         self._pad.press_button(b)
         self._pad.update()
         time.sleep(hold)
@@ -153,7 +177,7 @@ class Controller:
 
     def move(self, direction: str) -> None:
         dx, dy = DIRECTIONS[direction]
-        self._pad.left_joystick_float(dx, -dy)  # stick y points up, screen y down
+        self._pad.left_joystick_float(dx, dy)  # DualShock 4: stick y points down, like the screen
         self._pad.update()
         self._moving = direction != "stay"
 
