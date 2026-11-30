@@ -131,6 +131,14 @@ class MapProfile:
     friend_min_area: int = 600
     enemy_min_area: int = 120          # smaller colour blobs are not enemies
     follower_looks: bool = False       # search known followers' looks (costs ~15 ms)
+    # Enemy blobs whose red is this bright (median HSV value) are pickups (red
+    # dice), not enemies; 0 = off.
+    enemy_max_red_value: int = 0
+    # Scenery that has enemy or follower colours (templates/scenery/<name>.png).
+    scenery: tuple[str, ...] = ()
+    # Chests found by their look (templates/scenery/<name>.png) instead of the
+    # green marker triangle (Age of Sigmar marks them with a gold chevron).
+    chest_look: str = ""
 
 
 # Imperial Bastion: purple Tyranids on orange-brown ground and pink creep.
@@ -169,7 +177,11 @@ SKRAPPA_SPILL = MapProfile(
 # the stone (saturation <= 15, brightness 85-147 vs 19-32 / 44-68).
 GREAT_PARCH = MapProfile(
     "The Great Parch",
-    enemy=(((0, 55, 45), (8, 200, 175)), ((174, 55, 45), (180, 200, 175))),
+    # Rats: pink tails and eyes; beige-grey bodies; purple-red in Lorai's blue
+    # aura; the dark red swarm rats. Red dice share that red but are brighter.
+    enemy=(((0, 55, 45), (8, 200, 175)), ((174, 55, 45), (180, 200, 175)),
+           ((5, 35, 70), (25, 130, 200)), ((150, 60, 30), (180, 255, 160)),
+           ((0, 150, 35), (8, 255, 125))),
     ground=(((105, 10, 35), (155, 45, 85)),),
     wall=(((55, 120, 90), (90, 255, 255)),),
     self_box=(905, 390, 1015, 570),
@@ -179,6 +191,9 @@ GREAT_PARCH = MapProfile(
     friend=(((8, 45, 40), (25, 200, 240)),),
     friend_min_area=3000,   # the companion ~6,700 px; a rat at most ~1,800
     enemy_min_area=400,     # rats >= ~560 px; brown debris on the stone 120-220
+    enemy_max_red_value=140,  # dice ~165-185, rats ~55-90
+    scenery=("great_parch_bell",),  # a bronze bell stuck in the ground
+    chest_look="great_parch_chest",  # green-framed, crystal green: not a wall
 )
 PROFILES = {p.name: p for p in (BASTION, SKRAPPA_SPILL, GREAT_PARCH)}
 
@@ -199,6 +214,28 @@ def _load_followers() -> list[np.ndarray]:
                 img = cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
                 out += [img, cv2.flip(img, 1)]  # matched at half resolution (speed)
     return out
+
+
+def _inside(p: tuple[float, float], box: tuple[int, int, int, int]) -> bool:
+    return box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]
+
+
+def _load_scenery(name: str) -> tuple[np.ndarray, np.ndarray] | None:
+    """A scenery look (templates/scenery/<name>.png) at half and quarter resolution."""
+    item = resources.files("warhammer_survivors_bot") / "templates" / "scenery" / f"{name}.png"
+    if not item.is_file():
+        return None
+    img = cv2.imdecode(np.frombuffer(item.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
+    return tuple(cv2.resize(img, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)
+                 for f in (0.5, 0.25))
+
+
+# Half resolution, the bell: 0.61-0.99 (also half in the dark edge), else <= 0.5.
+# Searched coarsely at quarter resolution first (bell >= 0.49 there), then
+# checked at half resolution around the best spot (13 ms -> ~6 ms).
+SCENERY_MATCH = 0.58
+SCENERY_COARSE = 0.4
+CHEST_MATCH = 0.55  # half resolution: chests 0.6-1.0, everything else <= 0.4
 
 
 def _load_templates() -> dict[Screen, np.ndarray]:
@@ -310,6 +347,7 @@ class Vision:
         self._follower_box: tuple[int, int, int, int] | None = None
         self._follower_seen = 0.0
         self._kernel = np.ones((3, 3), np.uint8)
+        self._scenery: dict[str, np.ndarray | None] = {}
 
     def screen(self, img: np.ndarray) -> tuple[Screen, float]:
         """Classify the frame. Returns the screen and the match score."""
@@ -357,14 +395,19 @@ class Vision:
         enemy = cv2.morphologyEx(enemy, cv2.MORPH_OPEN, self._kernel)  # drop thin lines
         enemy = cv2.dilate(enemy, self._kernel, iterations=2)
         n, _, stats, cents = cv2.connectedComponentsWithStats(enemy)
-        friends = self._friends(hsv) + self._followers_by_look(img)
+        scenery = self._scenery_boxes(img)
+        friends = [f for f in self._friends(hsv) + self._followers_by_look(img)
+                   if not any(_inside(((f[0] + f[2]) / 2, (f[1] + f[3]) / 2), b) for b in scenery)]
         out.followers = friends
         for i in range(1, n):
             area = int(stats[i, cv2.CC_STAT_AREA])
             x, y = int(cents[i][0]), int(cents[i][1])
-            if area >= self.profile.enemy_min_area and not any(x0 <= x <= x1 and y0 <= y <= y1
-                                       for x0, y0, x1, y1 in friends):
-                out.enemies.append((x, y, area))
+            if area < self.profile.enemy_min_area or any(
+                    _inside((x, y), b) for b in (*friends, *scenery)):
+                continue
+            if self.profile.enemy_max_red_value and self._bright_red(hsv, stats[i]):
+                continue
+            out.enemies.append((x, y, area))
         out.enemies = self._drop_followers(out.enemies)
 
         ground = cv2.inRange(hsv, *self.profile.ground[0])
@@ -388,8 +431,13 @@ class Vision:
                 out.xp.append((int(cents[i][0]), int(cents[i][1])))
 
         out.elites = self._elites(hsv)
-        out.chests = self._chests(hsv)
-        out.obstacles = self._obstacles(hsv)
+        if self.profile.chest_look:
+            boxes = self._find_chests(img)
+            out.chests = [((x0 + x1) // 2, (y0 + y1) // 2) for x0, y0, x1, y1 in boxes]
+            out.obstacles = self._obstacles(hsv, cut=boxes)
+        else:
+            out.chests = self._chests(hsv)
+            out.obstacles = self._obstacles(hsv)
         px, py = PLAYER_POS
         out.xp = [(x, y) for x, y in out.xp
                   if out.blocked_at(x, y, radius=16) == 0.0
@@ -452,6 +500,68 @@ class Vision:
                      and math.hypot(t[0] - px, t[1] - py) > t[4] - FOLLOWER_APPROACH]
         return [e for e in enemies
                 if not any(math.hypot(e[0] - fx, e[1] - fy) < FOLLOWER_SIZE for fx, fy in followers)]
+
+    def _scenery_boxes(self, img: np.ndarray) -> list[tuple[int, int, int, int]]:
+        """Where known scenery with enemy/follower colours is (one of each look)."""
+        boxes = []
+        quarter = None
+        for name in self.profile.scenery:
+            if name not in self._scenery:
+                self._scenery[name] = _load_scenery(name)
+            if self._scenery[name] is None:
+                continue
+            t, tq = self._scenery[name]
+            if quarter is None:
+                quarter = cv2.resize(img, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
+            _, coarse, _, (qx, qy) = cv2.minMaxLoc(
+                cv2.matchTemplate(quarter, tq, cv2.TM_CCOEFF_NORMED))
+            if coarse < SCENERY_COARSE:
+                continue
+            h, w = t.shape[:2]
+            # Half resolution, only around the coarse spot (+-8 px there).
+            x0, y0 = max(0, 2 * qx - 8), max(0, 2 * qy - 8)
+            x1, y1 = min(img.shape[1], 4 * (qx + 2) + 2 * w + 16), min(img.shape[0], 4 * (qy + 2) + 2 * h + 16)
+            region = cv2.resize(img[2 * y0:y1, 2 * x0:x1], None, fx=0.5, fy=0.5,
+                                interpolation=cv2.INTER_AREA)
+            if region.shape[0] < h or region.shape[1] < w:
+                continue
+            _, score, _, (rx, ry) = cv2.minMaxLoc(cv2.matchTemplate(region, t, cv2.TM_CCOEFF_NORMED))
+            x, y = x0 + rx, y0 + ry
+            if score >= SCENERY_MATCH:
+                h, w = t.shape[:2]
+                # The template is the bell's body; the whole sprite reaches further.
+                boxes.append((2 * x - 40, 2 * y - 70, 2 * (x + w) + 40, 2 * (y + h) + 60))
+        return boxes
+
+    def _find_chests(self, img: np.ndarray, limit: int = 3) -> list[tuple[int, int, int, int]]:
+        """Boxes around chests with a known look (a few at most)."""
+        name = self.profile.chest_look
+        if name not in self._scenery:
+            self._scenery[name] = _load_scenery(name)
+        if self._scenery[name] is None:
+            return []
+        t = self._scenery[name][0]
+        h, w = t.shape[:2]
+        small = cv2.resize(img, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+        scores = cv2.matchTemplate(small, t, cv2.TM_CCOEFF_NORMED)
+        boxes = []
+        for _ in range(limit):
+            _, score, _, (x, y) = cv2.minMaxLoc(scores)
+            if score < CHEST_MATCH:
+                break
+            if not any(_inside((2 * x + w, 2 * y + h), b) for b in [(0, 0, 1920, 110), *_IGNORE[3:5]]):
+                boxes.append((2 * x - 6, 2 * y - 6, 2 * (x + w) + 6, 2 * (y + h) + 6))
+            scores[max(0, y - h):y + h, max(0, x - w):x + w] = -1
+        return boxes
+
+    def _bright_red(self, hsv: np.ndarray, stat) -> bool:
+        """Is the red in this blob as bright as a red die's?"""
+        x, y, w, h = (int(v) for v in stat[:4])
+        crop = hsv[y:y + h, x:x + w]
+        red = ((crop[..., 0] <= 8) | (crop[..., 0] >= 172)) & (crop[..., 1] >= 120)
+        if red.sum() < 30:
+            return False
+        return float(np.median(crop[..., 2][red])) > self.profile.enemy_max_red_value
 
     def _friends(self, hsv: np.ndarray) -> list[tuple[int, int, int, int]]:
         """Boxes (x0, y0, x1, y1) around followers, widened to cover the whole sprite."""
@@ -540,7 +650,8 @@ class Vision:
                 out.append((x + w // 2, y + h // 2 + CHEST_BELOW_MARKER))
         return out
 
-    def _obstacles(self, hsv: np.ndarray) -> np.ndarray:
+    def _obstacles(self, hsv: np.ndarray,
+                   cut: list[tuple[int, int, int, int]] = ()) -> np.ndarray:
         """Walls and bunkers: large olive-green surfaces.
 
         Grey is deliberately not used: walkable concrete floors are grey too.
@@ -551,6 +662,11 @@ class Vision:
         mask = cv2.inRange(small, *self.profile.wall[0])
         for lo, hi in self.profile.wall[1:]:
             mask |= cv2.inRange(small, lo, hi)
+        # The HUD is not the map (the turquoise XP bar matched The Great Parch's
+        # crystal green); the player's own boxes are walkable anyway.
+        for x0, y0, x1, y1 in (*_IGNORE[:5], *cut):
+            x0, y0 = max(0, x0), max(0, y0)
+            mask[y0 // k:-(-y1 // k), x0 // k:-(-x1 // k)] = 0
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
         # Keep only large regions: walls/buildings, not skulls, sprites or sparks.
         n, labels, stats, _ = cv2.connectedComponentsWithStats(mask)

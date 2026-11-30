@@ -386,3 +386,19 @@ def test_sliding_along_a_wall_marks_that_side() -> None:
     assert "right" in steering.blocked(now=300.8)
     assert "up" not in steering.blocked(now=300.8)
     assert steering.wall_ahead(Objects(), 1.0, 0.0, now=305.0) > 0.5
+
+
+def test_great_parch_hud_is_not_a_wall_and_dice_are_not_enemies() -> None:
+    from warhammer_survivors_bot import vision as V
+
+    v = Vision()
+    v.profile = V.GREAT_PARCH
+    hsv = np.zeros((1080, 1920, 3), np.uint8)
+    hsv[...] = (126, 27, 48)                 # blue-grey ground
+    hsv[10:40, 150:1770] = (85, 200, 200)    # turquoise XP bar
+    img = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    assert not v.objects(img).wall_outlines()
+    hsv[700:740, 600:640] = (3, 210, 180)    # a bright red die
+    hsv[700:740, 1300:1350] = (3, 200, 70)   # a dark red swarm rat
+    o = v.objects(cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR))
+    assert [abs(x - 1325) < 20 for x, _, _ in o.enemies] == [True]
