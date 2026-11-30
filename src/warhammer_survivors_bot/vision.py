@@ -84,6 +84,7 @@ CREEP_HSV = ((158, 60, 80), (180, 210, 220))    # pink tyranid creep, also walka
 # this close are collected anyway, so nothing that near counts as a target.
 SELF_RADIUS = 75
 WALL_HSV = ((22, 30, 30), (55, 175, 150))     # olive-green walls and bunkers
+WALL_BASE = 48      # px of a free-standing tree (from its bottom) that block
 OBSTACLE_SCALE = 4  # obstacle mask is computed at 1/4 resolution
 
 # Regions ignored for object detection: (x0, y0, x1, y1)
@@ -123,6 +124,7 @@ class MapProfile:
     # "horizontal": the map is a long band bounded above and below; the bot learns
     # where the edges are and keeps to the middle.
     corridor: str | None = None
+    wall_base_only: bool = False       # free-standing walls block only at their base
     # Friendly followers that look like enemies in places (colour of a part only
     # they have); enemy blobs on or next to such a part are dropped.
     friend: tuple[Range, ...] = ()
@@ -143,7 +145,10 @@ SKRAPPA_SPILL = MapProfile(
            ((160, 100, 20), (180, 255, 62))),  # their dark maroon robes (mushrooms: V ~90)
     # Grass, and grass tinted teal inside Lorai's aura.
     ground=(((35, 20, 40), (70, 80, 95)), ((66, 25, 60), (95, 95, 160))),
-    wall=(((118, 25, 8), (158, 90, 55)),),
+    # Dark, textured tree trunks (V ~24); the smooth dark dirt patches (V ~48)
+    # are walkable.
+    wall=(((118, 25, 8), (158, 90, 36)),),
+    wall_base_only=True,
     self_box=(905, 390, 1015, 570),  # Lorai's golden staff reaches above her head
     # Skulls here: ~200-260 px, round, very grey (saturation ~11); the goblins'
     # sickles and the aura ring are thin and slightly tinted.
@@ -511,6 +516,17 @@ class Vision:
         keep = np.zeros(n, np.uint8)
         keep[1:][stats[1:, cv2.CC_STAT_AREA] >= 120] = 255
         out = keep[labels]
+        if self.profile.wall_base_only:
+            # Free-standing trees: the player walks behind the sprite, only the
+            # trunk base blocks. Wall bands spanning most of the view's width (the
+            # map's edges) stay whole.
+            for i in range(1, n):
+                x, y, w, h, area = (int(v) for v in stats[i])
+                if not keep[i] or w >= 0.5 * out.shape[1]:
+                    continue
+                cut = max(y, y + h - WALL_BASE // k)
+                region = out[y:cut, x:x + w]
+                region[labels[y:cut, x:x + w] == i] = 0
         # Never treat the player's own sprite as an obstacle.
         px, py = PLAYER_POS
         out[(py - 60) // k:(py + 60) // k, (px - 40) // k:(px + 40) // k] = 0
