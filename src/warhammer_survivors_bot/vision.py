@@ -129,6 +129,7 @@ class MapProfile:
     # they have); enemy blobs on or next to such a part are dropped.
     friend: tuple[Range, ...] = ()
     friend_min_area: int = 600
+    enemy_min_area: int = 120          # smaller colour blobs are not enemies
 
 
 # Imperial Bastion: purple Tyranids on orange-brown ground and pink creep.
@@ -175,6 +176,7 @@ GREAT_PARCH = MapProfile(
     xp_max_aspect=1.6,
     friend=(((8, 45, 40), (25, 200, 240)),),
     friend_min_area=3000,   # the companion ~6,700 px; a rat at most ~1,800
+    enemy_min_area=400,     # rats >= ~560 px; brown debris on the stone 120-220
 )
 PROFILES = {p.name: p for p in (BASTION, SKRAPPA_SPILL, GREAT_PARCH)}
 
@@ -351,7 +353,7 @@ class Vision:
         for i in range(1, n):
             area = int(stats[i, cv2.CC_STAT_AREA])
             x, y = int(cents[i][0]), int(cents[i][1])
-            if area >= 120 and not any(x0 <= x <= x1 and y0 <= y <= y1
+            if area >= self.profile.enemy_min_area and not any(x0 <= x <= x1 and y0 <= y <= y1
                                        for x0, y0, x1, y1 in friends):
                 out.enemies.append((x, y, area))
         out.enemies = self._drop_followers(out.enemies)
@@ -457,7 +459,11 @@ class Vision:
         boxes = []
         for i in range(1, n):
             x, y, w, h, area = (int(v) for v in stats[i])
-            if area >= self.profile.friend_min_area:
+            cx, cy = x + w / 2, y + h / 2
+            px, py = PLAYER_POS
+            # Followers walk with the player; a same-coloured rock or statue far
+            # away is not one.
+            if area >= self.profile.friend_min_area and math.hypot(cx - px, cy - py) < 260:
                 boxes.append((x - 60, y - 30, x + w + 60, y + h + 30))
         return boxes
 
